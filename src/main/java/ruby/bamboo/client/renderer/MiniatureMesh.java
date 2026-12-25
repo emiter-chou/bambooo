@@ -29,6 +29,7 @@ import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 import ruby.bamboo.block.entity.MiniatureBlockEntity;
 import ruby.bamboo.block.entity.MiniatureCell;
+import ruby.bamboo.core.config.LeafColorConfig;
 
 /**
  * 把整個微縮模型合成一份網格：互相遮住的面先剔除，之後每幀只送出一次。
@@ -40,6 +41,7 @@ public final class MiniatureMesh {
     }
 
     private final Object models;
+    private final LeafColorConfig.Style leafStyle;
     private final Bucket solid = new Bucket();
     private final Bucket translucent = new Bucket();
     private final List<Integer> tints = new ArrayList<>();
@@ -83,7 +85,7 @@ public final class MiniatureMesh {
 
     public static MiniatureMesh of(MiniatureBlockEntity be) {
         Object models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
-        if (be.renderCache instanceof MiniatureMesh mesh && mesh.models == models) {
+        if (be.renderCache instanceof MiniatureMesh mesh && mesh.models == models && mesh.leafStyle == LeafColorConfig.current()) {
             return mesh;
         }
         MiniatureMesh mesh = new MiniatureMesh(be, models);
@@ -93,6 +95,7 @@ public final class MiniatureMesh {
 
     private MiniatureMesh(MiniatureBlockEntity be, Object models) {
         this.models = models;
+        this.leafStyle = LeafColorConfig.current();
         this.size = be.getSize();
         for (MiniatureCell cell : be.toCellList()) {
             BlockPos pos = new BlockPos(cell.x(), cell.y(), cell.z());

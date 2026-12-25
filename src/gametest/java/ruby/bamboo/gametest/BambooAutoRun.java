@@ -113,6 +113,10 @@ public final class BambooAutoRun {
             planCards(mc);
             return;
         }
+        if (mode().equals("leaf")) {
+            planLeaves(mc);
+            return;
+        }
         if (mode().equals("gui")) {
             planBooks(mc);
             return;
@@ -307,6 +311,108 @@ public final class BambooAutoRun {
         mc.gui.screen().children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
                 .map(net.minecraft.client.gui.components.Button.class::cast).filter(net.minecraft.client.gui.components.Button::isActive).skip(index)
                 .findFirst().ifPresent(b -> b.onPress(new net.minecraft.client.input.KeyEvent(32, 0, 0, false)));
+    }
+
+    /** 旗標檔內容為 leaf：從設定畫面切換葉色，切換前後從同一個角度截圖。 */
+    private void planLeaves(Minecraft mc) {
+        step(60, () -> onServer(mc, p -> {
+            p.setGameMode(GameType.CREATIVE);
+            command(p, "time set noon");
+            command(p, "weather clear");
+            ServerLevel level = p.level();
+            origin = p.blockPosition().offset(60, 0, 60).atY(200);
+            for (BlockPos b : BlockPos.betweenClosed(origin.offset(-14, -1, -12), origin.offset(14, -1, 10))) {
+                level.setBlock(b, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
+            // 三種樹葉，加上原版橡樹與雲杉當對照
+            var leaves = List.of(BambooBlocks.MAPLE_LEAVE.get(), BambooBlocks.GINKGO_LEAVE.get(), BambooBlocks.HINOKI_LEAVE.get(),
+                    net.minecraft.world.level.block.Blocks.OAK_LEAVES, net.minecraft.world.level.block.Blocks.SPRUCE_LEAVES);
+            for (int i = 0; i < leaves.size(); i++) {
+                BlockPos c = origin.offset(i * 4 - 8, 2, -6);
+                var state = leaves.get(i).defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+                BlockPos.betweenClosed(c.offset(-1, -1, -1), c.offset(1, 1, 1)).forEach(b -> level.setBlock(b, state, 2));
+            }
+            var carpets = List.of(BambooBlocks.MAPLE_CARPET.get(), BambooBlocks.GINKGO_CARPET.get(), BambooBlocks.HINOKI_CARPET.get());
+            for (int i = 0; i < carpets.size(); i++) {
+                BlockPos c = origin.offset(i * 4 - 8, 0, -3);
+                level.setBlock(c, carpets.get(i).defaultBlockState(), 2);
+                level.setBlock(c.east(), carpets.get(i).defaultBlockState(), 2);
+            }
+            // 微縮模型（會快取顏色）與切塊
+            BlockPos mini = origin.offset(3, 0, -3);
+            level.setBlock(mini, BambooBlocks.MINIATURE.get().defaultBlockState(), 3);
+            var world = (ruby.bamboo.block.entity.MiniatureBlockEntity) level.getBlockEntity(mini);
+            for (int i = 0; i < 3; i++) {
+                for (BlockPos b : BlockPos.betweenClosed(i * 3, 0, 2, Math.min(7, i * 3 + 1), 4, 4)) {
+                    world.putCell(b.immutable(), leaves.get(i).defaultBlockState());
+                }
+            }
+            world.syncToClient();
+            BlockPos cut = origin.offset(6, 0, -3);
+            level.setBlock(cut, BambooBlocks.CUT_BLOCK.get().defaultBlockState(), 3);
+            ((ruby.bamboo.block.entity.CutBlockEntity) level.getBlockEntity(cut)).setParts(List.of(
+                    new ruby.bamboo.block.entity.CutPart(leaves.get(0).defaultBlockState(), 0, 0, 0, 16, 8, 16),
+                    new ruby.bamboo.block.entity.CutPart(leaves.get(1).defaultBlockState(), 0, 8, 0, 8, 16, 16),
+                    new ruby.bamboo.block.entity.CutPart(leaves.get(2).defaultBlockState(), 8, 8, 0, 16, 16, 16)));
+            p.getInventory().clearContent();
+            for (int i = 0; i < 3; i++) {
+                p.getInventory().setItem(i, new ItemStack(leaves.get(i)));
+                p.getInventory().setItem(i + 3, new ItemStack(carpets.get(i)));
+            }
+        }));
+        view(mc, "leaf_warmup", 0.5, 2, 4.5, 180, 12);
+        step(100, () -> logLeafColor("起始"));
+        shot(mc, "leaf_1_start");
+        leafScreen(mc, "leaf_2_screen", "原作色");
+        shot(mc, "leaf_3_soft");
+        leafScreen(mc, "leaf_4_screen", "柔和色");
+        shot(mc, "leaf_5_back");
+        expected = 0;
+    }
+
+    /** 照玩家的操作：開設定畫面、進「樹葉（顯示）」、按一下目前的值，再逐層關閉。 */
+    private void leafScreen(Minecraft mc, String name, String current) {
+        step(20, () -> mc.gui.setScreen(new net.neoforged.neoforge.client.gui.ConfigurationScreen(
+                ModList.get().getModContainerById(BambooMod.MOD_ID).orElseThrow(), null)));
+        shot(mc, name + "_list");
+        step(20, () -> pressLabel(mc, "樹葉"));
+        step(20, () -> pressLabel(mc, current));
+        shot(mc, name);
+        step(20, () -> mc.gui.screen().onClose());
+        step(5, () -> {
+            if (mc.gui.screen() != null) {
+                mc.gui.screen().onClose();
+            }
+        });
+        step(100, () -> logLeafColor("按過「" + current + "」之後"));
+    }
+
+    private static void logLeafColor(String when) {
+        String file;
+        try {
+            file = Files.readString(FMLPaths.CONFIGDIR.get().resolve("bamboomod-leaves.toml")).lines()
+                    .filter(l -> l.contains("=")).findFirst().orElse("?").trim();
+        } catch (java.io.IOException e) {
+            file = e.toString();
+        }
+        BambooMod.LOGGER.info("[autorun] 葉色{}：設定={}，檔案 {}", when, ruby.bamboo.core.config.LeafColorConfig.current(), file);
+    }
+
+    private static void pressLabel(Minecraft mc, String text) {
+        var button = buttons(mc.gui.screen()).filter(b -> b.getMessage().getString().contains(text)).findFirst();
+        if (button.isEmpty()) {
+            BambooMod.LOGGER.error("[autorun] 找不到按鈕「{}」，現有：{}", text,
+                    buttons(mc.gui.screen()).map(b -> b.getMessage().getString()).toList());
+            return;
+        }
+        button.get().onPress(new net.minecraft.client.input.KeyEvent(32, 0, 0, false));
+    }
+
+    private static java.util.stream.Stream<net.minecraft.client.gui.components.AbstractButton> buttons(
+            net.minecraft.client.gui.components.events.ContainerEventHandler parent) {
+        return parent.children().stream().flatMap(c -> c instanceof net.minecraft.client.gui.components.AbstractButton b
+                ? java.util.stream.Stream.of(b)
+                : c instanceof net.minecraft.client.gui.components.events.ContainerEventHandler h ? buttons(h) : java.util.stream.Stream.empty());
     }
 
     private double markY;

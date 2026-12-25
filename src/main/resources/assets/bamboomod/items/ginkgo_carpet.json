@@ -4,8 +4,7 @@
     "model": "bamboomod:item/ginkgo_carpet",
     "tints": [
       {
-        "type": "minecraft:constant",
-        "value": 16115200
+        "type": "bamboomod:item_content"
       }
     ]
   }

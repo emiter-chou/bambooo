@@ -11,12 +11,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * イチョウの葉 (SakuraBlocks GINKGO_LEAVE 相当)。
- * 黄色 0xF5E600, petal_3, MASS 1.2F。
+ * 色は {@link LeafColor#GINKGO}, petal_3, MASS 1.2F。
  * 花びら処理は {@link PetalEmitter} に委譲。
  */
 public class GinkgoLeaveBlock extends LeavesBlock implements PetalEmitter {
-
-    public static final int PETAL_COLOR = 0xF5E600;
 
     public GinkgoLeaveBlock(BlockBehaviour.Properties props) {
         super(Optional.empty(), props);
@@ -38,7 +36,7 @@ public class GinkgoLeaveBlock extends LeavesBlock implements PetalEmitter {
 
     @Override
     public int petalColor(BlockState state) {
-        return PETAL_COLOR;
+        return LeafColor.GINKGO.rgb();
     }
 
     @Override

@@ -20,10 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import ruby.bamboo.block.GinkgoLeaveBlock;
-import ruby.bamboo.block.HinokiLeaveBlock;
 import ruby.bamboo.block.MapleLeaveBlock;
 import ruby.bamboo.block.PetalEmitter;
 import ruby.bamboo.block.SakuraLeaveBlock;
+import ruby.bamboo.block.SakuraLeaveColor;
 import ruby.bamboo.client.particle.PetalWind;
 import ruby.bamboo.core.init.BambooParticles;
 
@@ -172,7 +172,7 @@ public class WindEntity extends Entity {
         } else {
             // バニラ葉/vine/DoublePlant は旧Green (0x3F9E55, petal_1) と同じ緑で統一
             // 旧 Wind は 0xFFFFFF だったが、指示により旧Greenに合わせる
-            color = HinokiLeaveBlock.PETAL_COLOR; // 0x3F9E55
+            color = SakuraLeaveColor.GREEN.color; // 0x3F9E55
             petalType = BambooParticles.PETAL_1.get();
         }
 

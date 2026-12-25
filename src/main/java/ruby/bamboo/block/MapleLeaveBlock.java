@@ -11,14 +11,11 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * カエデの葉 (SakuraBlocks MAPLE_LEAVE 相当)。
- * SakuraLeaveのREDバリアント (0xC80010, petal_2, MASS 1.2F) を独立ブロック化。
- * テクスチャは broadleaf.png を BlockColor で乗算 (0xC80010)。
+ * SakuraLeaveのREDバリアント (petal_2, MASS 1.2F) を独立ブロック化。
+ * テクスチャは broadleaf.png を BlockColor で乗算 ({@link LeafColor#MAPLE})。
  * 花びら処理は {@link PetalEmitter} に委譲。
  */
 public class MapleLeaveBlock extends LeavesBlock implements PetalEmitter {
-
-    /** カエデの花びら/葉色 (旧 EnumLeave.RED) */
-    public static final int PETAL_COLOR = 0xC80010;
 
     public MapleLeaveBlock(BlockBehaviour.Properties props) {
         super(Optional.empty(), props);
@@ -40,7 +37,7 @@ public class MapleLeaveBlock extends LeavesBlock implements PetalEmitter {
 
     @Override
     public int petalColor(BlockState state) {
-        return PETAL_COLOR;
+        return LeafColor.MAPLE.rgb();
     }
 
     @Override

@@ -4,8 +4,7 @@
     "model": "bamboomod:item/hinoki_carpet",
     "tints": [
       {
-        "type": "minecraft:constant",
-        "value": 4169301
+        "type": "bamboomod:item_content"
       }
     ]
   }

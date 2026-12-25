@@ -12,12 +12,10 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * ヒノキの葉 (SakuraBlocks HINOKI_LEAVE 相当、GREEN)。
  * 旧 HINOKI_LEAVE は花びら無しだったが、ゲーム的演出として低頻度(1/200)で緑の葉が舞う。
- * 色 0x3F9E55 (旧 EnumLeave.GREEN), petal_1, MASS 1.0F。
+ * 色は {@link LeafColor#HINOKI}, petal_1, MASS 1.0F。
  * 花びら処理は {@link PetalEmitter} に委譲。
  */
 public class HinokiLeaveBlock extends LeavesBlock implements PetalEmitter {
-
-    public static final int PETAL_COLOR = 0x3F9E55;
 
     public HinokiLeaveBlock(BlockBehaviour.Properties props) {
         super(Optional.empty(), props);
@@ -25,7 +23,7 @@ public class HinokiLeaveBlock extends LeavesBlock implements PetalEmitter {
 
     @Override
     public int petalColor(BlockState state) {
-        return PETAL_COLOR;
+        return LeafColor.HINOKI.rgb();
     }
 
     @Override

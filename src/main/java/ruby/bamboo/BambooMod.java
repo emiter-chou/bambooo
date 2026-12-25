@@ -8,6 +8,7 @@ import net.neoforged.fml.config.ModConfig;
 import org.slf4j.Logger;
 import ruby.bamboo.worldgen.FilteredFeatures;
 import ruby.bamboo.core.config.ColoredLightConfig;
+import ruby.bamboo.core.config.LeafColorConfig;
 import ruby.bamboo.core.config.MiniatureConfig;
 import ruby.bamboo.core.config.SpringClientConfig;
 import ruby.bamboo.core.config.SpringConfig;
@@ -36,6 +37,7 @@ public class BambooMod {
         modContainer.registerConfig(ModConfig.Type.CLIENT, MiniatureConfig.CLIENT_SPEC, "bamboomod-miniature.toml");
         modContainer.registerConfig(ModConfig.Type.SYNCED, SpringConfig.COMMON_SPEC, "bamboomod-spring.toml");
         modContainer.registerConfig(ModConfig.Type.CLIENT, SpringClientConfig.CLIENT_SPEC, "bamboomod-springclient.toml");
+        modContainer.registerConfig(ModConfig.Type.CLIENT, LeafColorConfig.CLIENT_SPEC, "bamboomod-leaves.toml");
         modContainer.registerConfig(ModConfig.Type.SYNCED, WishConfig.COMMON_SPEC, "bamboomod-wish.toml");
 
         BambooBlocks.BLOCKS.register(modEventBus);

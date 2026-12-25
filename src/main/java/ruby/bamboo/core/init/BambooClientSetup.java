@@ -46,10 +46,8 @@ import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEve
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import ruby.bamboo.BambooMod;
-import ruby.bamboo.block.GinkgoLeaveBlock;
-import ruby.bamboo.block.HinokiLeaveBlock;
+import ruby.bamboo.block.LeafColor;
 import ruby.bamboo.block.IndLightBlock;
-import ruby.bamboo.block.MapleLeaveBlock;
 import ruby.bamboo.block.SakuraLeaveBlock;
 import ruby.bamboo.block.SpringColor;
 import ruby.bamboo.block.SpringWaterBlock;
@@ -84,6 +82,21 @@ import ruby.bamboo.gui.SackScreen;
 
 @EventBusSubscriber(modid = BambooMod.MOD_ID, value = Dist.CLIENT)
 public final class BambooClientSetup {
+    /** 每次建立網格時讀取設定，切換葉色後重繪即可生效。 */
+    private static BlockTintSource leafTint(LeafColor leaf) {
+        return new BlockTintSource() {
+            @Override
+            public int color(BlockState state) {
+                return ARGB.opaque(leaf.rgb());
+            }
+
+            @Override
+            public Set<Property<?>> relevantProperties() {
+                return Set.of();
+            }
+        };
+    }
+
     private static BlockTintSource constantTint(int rgb) {
         int opaque = ARGB.opaque(rgb);
         return new BlockTintSource() {
@@ -137,11 +150,11 @@ public final class BambooClientSetup {
             }
         }), BambooBlocks.BAMBOO_POT.get());
 
-        event.register(List.of(constantTint(MapleLeaveBlock.PETAL_COLOR)),
+        event.register(List.of(leafTint(LeafColor.MAPLE)),
                 BambooBlocks.MAPLE_LEAVE.get(), BambooBlocks.MAPLE_CARPET.get());
-        event.register(List.of(constantTint(GinkgoLeaveBlock.PETAL_COLOR)),
+        event.register(List.of(leafTint(LeafColor.GINKGO)),
                 BambooBlocks.GINKGO_LEAVE.get(), BambooBlocks.GINKGO_CARPET.get());
-        event.register(List.of(constantTint(HinokiLeaveBlock.PETAL_COLOR)),
+        event.register(List.of(leafTint(LeafColor.HINOKI)),
                 BambooBlocks.HINOKI_LEAVE.get(), BambooBlocks.HINOKI_CARPET.get());
 
         for (DeferredBlock<IndLightBlock> block : BambooBlocks.INDLIGHTS) {

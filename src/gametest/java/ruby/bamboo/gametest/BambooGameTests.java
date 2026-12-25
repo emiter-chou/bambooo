@@ -144,6 +144,7 @@ public final class BambooGameTests {
         done("data/vanilla_tags", 20, BambooGameTests::vanillaTags);
         done("assets/models_and_textures_resolve", 100, BambooGameTests::modelsResolve);
         done("assets/lang_keys_present", 20, BambooGameTests::langKeysPresent);
+        done("assets/leaf_color_setting", 20, BambooGameTests::leafColorSetting);
 
         // ---- 全物件冒煙測試 ----
         done("smoke/place_every_block", 100, BambooGameTests::placeEveryBlock);
@@ -452,6 +453,49 @@ public final class BambooGameTests {
             h.fail("lang 解析例外：" + e);
         }
         noProblems(h, "缺少翻譯", problems);
+        h.succeed();
+    }
+
+    /** 葉色設定：預設原作色，六個物品圖示都跟著設定走，設定畫面的文字齊全。 */
+    private static void leafColorSetting(GameTestHelper h) {
+        var original = ruby.bamboo.core.config.LeafColorConfig.Style.ORIGINAL;
+        var soft = ruby.bamboo.core.config.LeafColorConfig.Style.SOFT;
+        h.assertTrue(ruby.bamboo.core.config.LeafColorConfig.LEAF_COLORS.getDefault() == original, "預設不是原作色");
+        h.assertValueEqual(ruby.bamboo.block.LeafColor.MAPLE.rgb(original), 0xC80010, "楓的原作色");
+        h.assertValueEqual(ruby.bamboo.block.LeafColor.GINKGO.rgb(original), 0xF5E600, "銀杏的原作色");
+        h.assertValueEqual(ruby.bamboo.block.LeafColor.HINOKI.rgb(original), 0x3F9E55, "檜木的原作色");
+        Set<String> problems = new TreeSet<>();
+        try {
+            for (var leaf : ruby.bamboo.block.LeafColor.values()) {
+                if (leaf.rgb(original) == leaf.rgb(soft)) {
+                    problems.add(leaf + " 的兩種顏色相同");
+                }
+                for (String kind : new String[]{"_leave", "_carpet"}) {
+                    String name = leaf.name().toLowerCase(java.util.Locale.ROOT) + kind;
+                    Block block = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(BambooMod.MOD_ID, name));
+                    if (ruby.bamboo.block.LeafColor.of(block) != leaf) {
+                        problems.add(name + " 取不到葉色");
+                    }
+                    String tint = json("assets/bamboomod/items/" + name + ".json").getAsJsonObject("model")
+                            .getAsJsonArray("tints").get(0).getAsJsonObject().get("type").getAsString();
+                    if (!tint.equals("bamboomod:item_content")) {
+                        problems.add(name + " 的圖示顏色寫死了");
+                    }
+                }
+            }
+            for (String lang : new String[]{"en_us", "zh_tw", "zh_cn", "ja_jp"}) {
+                JsonObject j = json("assets/bamboomod/lang/" + lang + ".json");
+                for (String key : new String[]{"section.bamboomod.leaves.toml", "leafColors", "leafColors.tooltip",
+                        "leafColors.original", "leafColors.soft"}) {
+                    if (!j.has("bamboomod.configuration." + key)) {
+                        problems.add(lang + " 缺 " + key);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            h.fail("資源解析例外：" + e);
+        }
+        noProblems(h, "葉色設定", problems);
         h.succeed();
     }
 
