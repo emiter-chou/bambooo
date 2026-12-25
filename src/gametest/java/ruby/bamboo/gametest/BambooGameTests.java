@@ -167,6 +167,7 @@ public final class BambooGameTests {
         done("jpchest/drops_contents", 20, h -> dropsContents(h, BambooBlocks.JPCHEST.get()));
         done("fish_trap/only_accepts_bait", 20, BambooGameTests::fishTrapBaitOnly);
         done("companion/llama_chest_has_15_slots", 20, BambooGameTests::llamaChest);
+        done("companion/seats_match_vanilla", 20, BambooGameTests::companionSeats);
         done("fish_trap/catches_when_waterlogged", 20, BambooGameTests::fishTrapCatches);
         done("wall_shelf/store_take_and_drop", 20, BambooGameTests::wallShelf);
         done("bamboo_pot/plant_and_drop", 20, BambooGameTests::bambooPot);
@@ -788,6 +789,28 @@ public final class BambooGameTests {
             llama.discard();
         }
         h.succeed();
+    }
+
+    /** 同伴的乘客位置與眼睛高度要和原版的駱馬、海豚相同（曾因沒寫座位而坐高半格）。 */
+    private static void companionSeats(GameTestHelper h) {
+        ServerPlayer p = survivalPlayer(h, C);
+        sameSeat(h, p, ruby.bamboo.core.init.BambooEntities.LLAMA_COMPANION.get(), net.minecraft.world.entity.EntityTypes.LLAMA);
+        sameSeat(h, p, ruby.bamboo.core.init.BambooEntities.DOLPHIN_COMPANION.get(), net.minecraft.world.entity.EntityTypes.DOLPHIN);
+        h.succeed();
+    }
+
+    private static void sameSeat(GameTestHelper h, ServerPlayer p, net.minecraft.world.entity.EntityType<?> ours, net.minecraft.world.entity.EntityType<?> vanilla) {
+        List<Vec3> seats = new java.util.ArrayList<>();
+        List<Float> eyes = new java.util.ArrayList<>();
+        for (var type : List.of(ours, vanilla)) {
+            var mount = type.create(h.getLevel(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.EVENT, true));
+            mount.snapTo(Vec3.atBottomCenterOf(h.absolutePos(C)), 0.0F, 0.0F);
+            seats.add(mount.getPassengerRidingPosition(p).subtract(mount.position()));
+            eyes.add(mount.getEyeHeight());
+            mount.discard();
+        }
+        h.assertTrue(seats.get(0).distanceTo(seats.get(1)) < 1.0E-4, ours + "：座位 " + seats.get(0) + "，原版 " + seats.get(1));
+        h.assertTrue(Math.abs(eyes.get(0) - eyes.get(1)) < 1.0E-4, ours + "：眼睛高度 " + eyes.get(0) + "，原版 " + eyes.get(1));
     }
 
     private static void fishTrapCatches(GameTestHelper h) {

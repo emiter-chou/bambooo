@@ -7,6 +7,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -99,11 +100,13 @@ public final class BambooEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<DolphinCompanionEntity>> DOLPHIN_COMPANION = ENTITIES.registerEntityType(
             "dolphin_companion", DolphinCompanionEntity::new, MobCategory.CREATURE,
-            b -> b.sized(0.9F, 0.6F).clientTrackingRange(10).updateInterval(1));
+            b -> b.sized(0.9F, 0.6F).eyeHeight(0.3F).clientTrackingRange(10).updateInterval(1));
 
     public static final DeferredHolder<EntityType<?>, EntityType<LlamaCompanionEntity>> LLAMA_COMPANION = ENTITIES.registerEntityType(
             "llama_companion", LlamaCompanionEntity::new, MobCategory.CREATURE,
-            b -> b.sized(0.9F, 1.87F).clientTrackingRange(10).updateInterval(1));
+            // 座位與眼睛高度同原版駱馬；不寫座位會坐在碰撞箱頂端，看起來像飄著
+            b -> b.sized(0.9F, 1.87F).eyeHeight(1.7765F).passengerAttachments(new Vec3(0.0, 1.37, -0.3))
+                    .clientTrackingRange(10).updateInterval(1));
 
     @SubscribeEvent
     public static void onAttributeCreate(EntityAttributeCreationEvent event) {
