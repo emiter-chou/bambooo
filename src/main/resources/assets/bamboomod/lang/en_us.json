@@ -100,7 +100,7 @@
   "block.bamboomod.wall_lantern": "Wall Lantern",
   "block.bamboomod.kitunebi": "Foxfire",
   "block.bamboomod.jpchest": "JP Chest",
-  "container.bamboomod.jpchest": "JP Chest",
+  "container.bamboomod.jpchest": "Japanese Chest",
   "block.bamboomod.millstone": "Mill Stone",
   "container.bamboomod.mill_stone": "Mill Stone",
   "block.bamboomod.maple_leave": "Maple Leaves",
@@ -598,7 +598,6 @@
   "screen.bamboomod.daifugo_game": "Daifugo",
   "screen.bamboomod.daifugo_start": "Start",
   "screen.bamboomod.daifugo_leave": "Leave",
-
   "screen.bamboomod.daifugo_rule_eight": "8-Cut",
   "screen.bamboomod.daifugo_rule_jback": "J-Back",
   "screen.bamboomod.daifugo_rule_lock": "Suit Lock",
@@ -712,5 +711,9 @@
   "entity.bamboomod.zabuton": "Zabuton",
   "entity.bamboomod.kakeziku": "Hanging Scroll",
   "entity.bamboomod.capsule_ball": "Capsule Ball",
-  "biome.bamboomod.autumn_forest": "Autumn Forest"
+  "biome.bamboomod.autumn_forest": "Autumn Forest",
+  "block.bamboomod.amado": "Amado Shutter",
+  "block.bamboomod.yoroiita": "Yoroiita Cladding",
+  "block.bamboomod.yoroiita_slab": "Yoroiita Slab",
+  "block.bamboomod.deco_carpet": "Borderless Rush Mat"
 }

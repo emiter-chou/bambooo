@@ -1,44 +1,23 @@
 package ruby.bamboo.capsule;
 
-/**
- * カプセルボールの Tier (docs/port-spec-capsule-ball.md §1)。
- * 捕獲値加算のみが性能差。見た目は tint 色で区別する。
- */
 public enum CapsuleTier {
-    N("n", "capsule_ball", 0, 0xFFD8342C),
-    R("r", "capsule_ball_r", 5, 0xFF2C5CE0),
-    SR("sr", "capsule_ball_sr", 10, 0xFFF2B234),
-    UR("ur", "capsule_ball_ur", 100, 0xFFB14AE0);
+    N("capsule_ball", 0.0F, 0xDDDDDD),
+    R("capsule_ball_r", 0.05F, 0x55AAFF),
+    SR("capsule_ball_sr", 0.10F, 0xFFCC33),
+    UR("capsule_ball_ur", 1.00F, 0xFF55FF);
 
-    /** NBT {@code Tier} に保存するID */
-    public final String id;
-    /** レジストリ名 */
     public final String registryName;
-    /** 捕獲率加算 (%) */
-    public final int bonus;
-    /** 上半分 tint (ARGB。URは虹循環の基調色としてのみ使用) */
-    public final int tint;
+    public final float bonusChance;
+    public final int color;
 
-    CapsuleTier(String id, String registryName, int bonus, int tint) {
-        this.id = id;
+    CapsuleTier(String registryName, float bonusChance, int color) {
         this.registryName = registryName;
-        this.bonus = bonus;
-        this.tint = tint;
+        this.bonusChance = bonusChance;
+        this.color = color;
     }
 
-    public static CapsuleTier byId(String id) {
-        for (CapsuleTier t : values()) {
-            if (t.id.equals(id)) return t;
-        }
-        return N;
-    }
-
-    /** 一つ上の Tier (URはURのまま)。 */
-    public CapsuleTier higher() {
-        return switch (this) {
-            case N -> R;
-            case R -> SR;
-            default -> UR;
-        };
+    public static CapsuleTier byOrdinal(int ord) {
+        CapsuleTier[] vals = values();
+        return (ord < 0 || ord >= vals.length) ? N : vals[ord];
     }
 }

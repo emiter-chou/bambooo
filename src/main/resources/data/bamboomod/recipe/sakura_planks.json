@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "bamboomod:sakura_log"
+  ],
+  "result": {
+    "id": "bamboomod:sakura_planks",
+    "count": 4
+  }
+}

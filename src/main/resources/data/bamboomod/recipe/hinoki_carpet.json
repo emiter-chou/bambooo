@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##"
+  ],
+  "key": {
+    "#": "bamboomod:hinoki_leave"
+  },
+  "result": {
+    "id": "bamboomod:hinoki_carpet",
+    "count": 3
+  }
+}

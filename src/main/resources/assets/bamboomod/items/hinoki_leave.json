@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "bamboomod:item/hinoki_leave",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 4169301
+      }
+    ]
+  }
+}

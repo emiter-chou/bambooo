@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "XX"
+  ],
+  "key": {
+    "X": "bamboomod:tatami_non_border"
+  },
+  "result": {
+    "id": "bamboomod:tatami"
+  }
+}

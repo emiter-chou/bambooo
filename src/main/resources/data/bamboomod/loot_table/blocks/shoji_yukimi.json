@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "bamboomod:shoji_yukimi",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "bamboomod:shoji_yukimi"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bamboomod:blocks/shoji_yukimi"
+}

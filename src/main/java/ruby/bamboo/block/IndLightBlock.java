@@ -2,37 +2,24 @@ package ruby.bamboo.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import ruby.bamboo.api.ILightColor;
 
-/**
- * 間接照明。旧 IndLight (1.10.2) の移植。
- * <p>
- * 設置面の逆向きに張り付いた小さな発光チップ(2x2x1)。
- * 隣接する同色・同向の indlight と接続して帯状に伸びる。
- * <p>
- * NORTH/EAST/SOUTH/WEST の各プロパティは「面に対する局所方向」を示す
- * (NORTH=面上方向, SOUTH=面下方向, EAST=面向かって右, WEST=左。旧 getActualState 相当)。
- * 光源レベル15。描画は cutout (旧 BlockRenderLayer.TRANSLUCENT 相当処理)。
- */
 public class IndLightBlock extends Block implements ILightColor {
-
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
-
-    /** 隣接接続 (旧 getActualState の north/east/south/west 相当) */
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
     public static final BooleanProperty NORTH = BooleanProperty.create("north");
     public static final BooleanProperty EAST = BooleanProperty.create("east");
     public static final BooleanProperty SOUTH = BooleanProperty.create("south");
@@ -56,7 +43,6 @@ public class IndLightBlock extends Block implements ILightColor {
         RED("red", 0xAE3936), BLACK("black", 0x181414);
 
         public final String name;
-        /** 旧 EnumDyeColor#getMapColor().colorValue 相当の乗算用カラー (ItemColor 用) */
         public final int mapColor;
 
         DyeColor(String name, int mapColor) {
@@ -65,12 +51,8 @@ public class IndLightBlock extends Block implements ILightColor {
         }
     }
 
-    public IndLightBlock(DyeColor color) {
-        super(BlockBehaviour.Properties.of()
-                .sound(SoundType.STONE)
-                .strength(0.3f, 300f)
-                .lightLevel(state -> 15)
-                .noOcclusion());
+    public IndLightBlock(DyeColor color, BlockBehaviour.Properties props) {
+        super(props);
         this.color = color;
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.UP)
@@ -80,18 +62,16 @@ public class IndLightBlock extends Block implements ILightColor {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING).add(NORTH).add(EAST).add(SOUTH).add(WEST);
+        builder.add(FACING, NORTH, EAST, SOUTH, WEST);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // 旧 onBlockPlaced: 設定面の逆方向に向く
-        return this.defaultBlockState().setValue(FACING,
-                context.getClickedFace().getOpposite());
+        return this.defaultBlockState().setValue(FACING, context.getClickedFace().getOpposite());
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return switch (state.getValue(FACING)) {
             case DOWN -> DOWN_AABB;
             case UP -> UP_AABB;
@@ -102,15 +82,9 @@ public class IndLightBlock extends Block implements ILightColor {
         };
     }
 
-    /**
-     * 隣接した同種 indlight への接続状態を更新 (旧 getActualState 相当)。
-     * <p>
-     * 接続対象は FACING に応じて変換される。例: 壁付け(FACING=SOUTH)なら
-     * 面上方向 = 世界の UP、右 = 世界の EAST。
-     */
     @Override
-    public BlockState updateShape(BlockState state, Direction dir, BlockState neighborState,
-            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
+            BlockPos pos, Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         Direction facing = state.getValue(FACING);
         return state
                 .setValue(NORTH, connects(state, level.getBlockState(pos.relative(planeDir(facing, PlaneDir.UP)))))
@@ -119,14 +93,10 @@ public class IndLightBlock extends Block implements ILightColor {
                 .setValue(WEST, connects(state, level.getBlockState(pos.relative(planeDir(facing, PlaneDir.LEFT)))));
     }
 
-    /** 面に対する4方向 */
     private enum PlaneDir {
         UP, DOWN, RIGHT, LEFT
     }
 
-    /**
-     * 局所方向 -> 世界方向の変換 (旧 getActualState の switch と同一の対応表)。
-     */
     private static Direction planeDir(Direction facing, PlaneDir plane) {
         return switch (facing) {
             case UP -> switch (plane) {
@@ -168,9 +138,6 @@ public class IndLightBlock extends Block implements ILightColor {
         };
     }
 
-    /**
-     * 接続判定 (旧 canChain 相当): 同ブロック種・同色・同FACING のみ。
-     */
     private boolean connects(BlockState state, BlockState target) {
         if (!(target.getBlock() instanceof IndLightBlock other)) {
             return false;
@@ -181,17 +148,5 @@ public class IndLightBlock extends Block implements ILightColor {
     @Override
     public int getLightColor(BlockState state, BlockGetter level, BlockPos pos) {
         return this.color.mapColor;
-    }
-
-    @Override
-    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        super.onPlace(state, level, pos, oldState, isMoving);
-        // 実処理は LevelMixin.markAndNotifyBlock で両side対応（マルチのクライアントで onPlace は呼ばれないため）
-    }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        super.onRemove(state, level, pos, newState, isMoving);
-        // 実処理は LevelMixin で同様に処理
     }
 }

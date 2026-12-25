@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "XXX"
+  ],
+  "key": {
+    "X": "bamboomod:maple_planks"
+  },
+  "result": {
+    "id": "bamboomod:maple_slab",
+    "count": 6
+  }
+}

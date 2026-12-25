@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "bamboomod:flour",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "bamboomod:dough"
+  }
+}

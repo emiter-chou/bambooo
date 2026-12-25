@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "bamboomod:wara"
+  ],
+  "result": {
+    "id": "bamboomod:straw",
+    "count": 9
+  }
+}

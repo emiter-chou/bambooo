@@ -1,67 +1,81 @@
 package ruby.bamboo.block.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.RenderTypeHelper;
-import net.minecraftforge.client.model.data.ModelData;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import ruby.bamboo.block.SlideDoorBlock;
 
-/**
- * 引き戸の BlockEntityRenderer — sakura-master `SlideDoorRender` の 1.20.1 移植。
- * <p>
- * 旧 sakura は {@code TileEntityRendererFast} で {@code BlockRendererDispatcher.getBlockModelShapes().getModel(state)} を
- * {@code buffer.setTranslation(renderX,renderY,renderZ)} で隣接位置へ描画していた。
- * 1.20.1 では {@link BlockEntityRenderer} + {@link PoseStack} で同等のスライド描画を再現する。
- * <p>
- * 参考: {@link ruby.bamboo.block.entity.CampfireBlockRenderer} (ModelPart方式) とは異なり、本クラスは BlockModel を直接描画する。
- */
-public class SlideDoorBlockRenderer implements BlockEntityRenderer<SlideDoorBlockEntity> {
+public class SlideDoorBlockRenderer implements BlockEntityRenderer<SlideDoorBlockEntity, SlideDoorBlockRenderer.SlideDoorRenderState> {
 
-    private final BlockRenderDispatcher blockRenderer;
+    public static class SlideDoorRenderState extends BlockEntityRenderState {
+        public float xOffset;
+        public float zOffset;
+        public @Nullable MovingBlockRenderState movingBlock;
+    }
 
-    public SlideDoorBlockRenderer(BlockEntityRendererProvider.Context ctx) {
-        this.blockRenderer = ctx.getBlockRenderDispatcher();
+    public SlideDoorBlockRenderer(BlockEntityRendererProvider.Context context) {
     }
 
     @Override
-    public void render(SlideDoorBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        BlockState state = be.getBlockState();
-        if (state == null || !state.hasProperty(SlideDoorBlock.FACING) || be.getLevel() == null) {
+    public SlideDoorRenderState createRenderState() {
+        return new SlideDoorRenderState();
+    }
+
+    @Override
+    public void extractRenderState(
+            SlideDoorBlockEntity be,
+            SlideDoorRenderState state,
+            float partialTick,
+            Vec3 cameraPosition,
+            ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
+    ) {
+        BlockEntityRenderer.super.extractRenderState(be, state, partialTick, cameraPosition, breakProgress);
+        state.movingBlock = null;
+        BlockState blockState = be.getBlockState();
+        if (!blockState.hasProperty(SlideDoorBlock.FACING) || !(be.getLevel() instanceof ClientLevel level)) {
             return;
         }
         float x = Mth.lerp(partialTick, be.prevPosX, be.posX);
         float z = Mth.lerp(partialTick, be.prevPosZ, be.posZ);
-        if (x == 0 && z == 0 && !state.getValue(SlideDoorBlock.OPEN) && !state.getValue(SlideDoorBlock.MOVED)) {
+        if (x == 0.0F && z == 0.0F && !blockState.getValue(SlideDoorBlock.OPEN) && !blockState.getValue(SlideDoorBlock.MOVED)) {
             return;
         }
-        poseStack.pushPose();
-        poseStack.translate(x, 0, z);
-        // packedLight はスライド先の明るさで取り直す — tesselateBlock は内部で Level から取得するため明示渡し不要だが、
-        // 移動ブロックでは chunk 用 translucent と moving 用 translucentMovingBlock を使い分ける必要がある。
-        // ForgeHooksClient.renderPistonMovedBlocks と同等のループで透過を正しく保つ。
-        BakedModel model = this.blockRenderer.getBlockModel(state);
-        for (RenderType chunkRt : model.getRenderTypes(state, RandomSource.create(state.getSeed(be.getBlockPos())), ModelData.EMPTY)) {
-            RenderType movingRt = RenderTypeHelper.getMovingBlockRenderType(chunkRt);
-            VertexConsumer vc = bufferSource.getBuffer(movingRt);
-            this.blockRenderer.getModelRenderer().tesselateBlock(be.getLevel(), model, state, be.getBlockPos(), poseStack, vc, false, RandomSource.create(), state.getSeed(be.getBlockPos()), packedOverlay, ModelData.EMPTY, chunkRt);
-        }
-        poseStack.popPose();
+        BlockPos pos = be.getBlockPos();
+        MovingBlockRenderState mb = new MovingBlockRenderState();
+        mb.randomSeedPos = pos;
+        mb.blockPos = pos;
+        mb.blockState = blockState.setValue(SlideDoorBlock.OPEN, false).setValue(SlideDoorBlock.MOVED, false);
+        mb.biome = level.getBiome(pos);
+        mb.cardinalLighting = level.cardinalLighting();
+        mb.lightEngine = level.getLightEngine();
+        state.xOffset = x;
+        state.zOffset = z;
+        state.movingBlock = mb;
     }
 
     @Override
-    public boolean shouldRenderOffScreen(SlideDoorBlockEntity be) {
-        // スライド時に隣接ブロックへはみ出すため offScreen でも描画
+    public void submit(SlideDoorRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        if (state.movingBlock != null) {
+            poseStack.pushPose();
+            poseStack.translate(state.xOffset, 0.0D, state.zOffset);
+            submitNodeCollector.submitMovingBlock(poseStack, state.movingBlock, 0);
+            poseStack.popPose();
+        }
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen() {
         return true;
     }
 }

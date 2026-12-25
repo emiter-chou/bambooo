@@ -1,90 +1,51 @@
 package ruby.bamboo.item;
 
-import java.util.List;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import ruby.bamboo.handler.FishingHandler;
+import ruby.bamboo.core.init.BambooItems;
+import ruby.bamboo.entity.FishingBobberEntity;
 
-/**
- * 竹竿。パワーゲージトグル方式 (右クリックでゲージ表示→再右クリックで決定)。
- * ミニゲーム中は仮想GUIで移動ロック。
- */
-public class BambooRodItem extends BambooItem {
+public class BambooRodItem extends Item {
+    private static final Map<UUID, FishingBobberEntity> ACTIVE = new ConcurrentHashMap<>();
 
-    public static final int MAX_CHARGE_TICKS = 20;
-
-    public BambooRodItem(Properties properties) {
-        super(properties);
+    public BambooRodItem(Item.Properties properties) {
+        super(properties.durability(64));
     }
 
     @Override
-    public int getEnchantmentValue() {
-        return 15;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return stack.getCount() == 1;
-    }
-
-    @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.BOW;
-    }
-
-    @Override
-    public int getUseDuration(ItemStack stack) {
-        return 72000;
-    }
-
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        // 餌チェックのみ（pendingは上書きで安全、GUIで封じられる）
-        if (!level.isClientSide) {
-            if (!FishingHandler.hasBait(player)) {
-                player.displayClientMessage(Component.translatable("message.bamboomod.fishing.no_bait").withStyle(ChatFormatting.GRAY), true);
-                return InteractionResultHolder.fail(stack);
-            }
-            player.startUsingItem(hand);
-            return InteractionResultHolder.consume(stack);
-        } else {
-            if (!FishingHandler.hasBait(player)) {
-                player.displayClientMessage(Component.translatable("message.bamboomod.fishing.no_bait").withStyle(ChatFormatting.GRAY), true);
-                return InteractionResultHolder.fail(stack);
-            }
-            player.startUsingItem(hand);
-            // 仮想 GUI を開く (DistExecutor でクライアントクラスロードを回避)
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-                try {
-                    Class<?> cls = Class.forName("ruby.bamboo.client.handler.ClientFishingHandler");
-                    cls.getMethod("openPowerGauge").invoke(null);
-                } catch (Exception e) {
-                    e.printStackTrace();
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        ItemStack rod = player.getItemInHand(hand);
+        if (!level.isClientSide()) {
+            FishingBobberEntity existing = ACTIVE.remove(player.getUUID());
+            if (existing != null && !existing.isRemoved()) {
+                existing.reelIn(player);
+                rod.hurtAndBreak(1, player, hand.asEquipmentSlot());
+                level.playSound(null, player.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.PLAYERS, 0.8F, 1.0F);
+            } else {
+                int bonus = 0;
+                for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                    ItemStack s = player.getInventory().getItem(i);
+                    if (s.getItem() instanceof LureItem lure) {
+                        bonus = Math.max(bonus, lure.getPower());
+                    } else if (s.is(BambooItems.FISHING_BAIT.get())) {
+                        bonus = Math.max(bonus, 3);
+                    }
                 }
-            });
-            return InteractionResultHolder.sidedSuccess(stack, true);
+                FishingBobberEntity bobber = new FishingBobberEntity(level, player, bonus);
+                level.addFreshEntity(bobber);
+                ACTIVE.put(player.getUUID(), bobber);
+                level.playSound(null, player.blockPosition(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.PLAYERS, 0.8F, 1.0F);
+            }
         }
-    }
-
-    @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
-        // パワーゲージ中は通常の弓の発射を行わない
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.bamboomod.bamboo_rod.gauge_hint")
-                .withStyle(ChatFormatting.AQUA));
+        return InteractionResult.SUCCESS;
     }
 }

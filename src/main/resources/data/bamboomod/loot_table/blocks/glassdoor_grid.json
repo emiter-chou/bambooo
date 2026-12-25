@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "bamboomod:glassdoor_grid",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "bamboomod:glassdoor_grid"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bamboomod:blocks/glassdoor_grid"
+}

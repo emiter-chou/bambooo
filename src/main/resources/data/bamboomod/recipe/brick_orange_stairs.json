@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": "bamboomod:brick_orange"
+  },
+  "result": {
+    "id": "bamboomod:brick_orange_stairs",
+    "count": 4
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "bamboomod:bambooarrow",
+    "minecraft:feather"
+  ],
+  "result": {
+    "id": "bamboomod:lightarrow"
+  }
+}

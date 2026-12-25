@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "CNC",
+    " C "
+  ],
+  "key": {
+    "C": "bamboomod:capsule_ball_sr",
+    "N": "minecraft:nether_star"
+  },
+  "result": {
+    "id": "bamboomod:capsule_ball_ur"
+  }
+}

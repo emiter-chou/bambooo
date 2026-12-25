@@ -1,21 +1,18 @@
 package ruby.bamboo.block;
 
 import java.util.Map;
-
-import javax.annotation.Nullable;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -23,24 +20,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
-/**
- * 壁ランタン (新規)。
- * <p>
- * バニラランタンをベースに壁設置を可能とした光源 (光レベル15)。
- * 床置き・天井吊り・壁付けのいずれでも設置でき、支えが全て無くなると落下する。
- * 支柱はブロック上端 (y16) から吊るした鎖 + 頂部 (y14-16) のアームで構成し、
- * フェンス式に周囲4方向を探索して自動接続する (同種連結 or 堅固な面、細身2px)。
- * 鎖はバニラ吊りランタンと同一意匠 (lantern.png の交差プレート、cutout 描画)、
- * アームのみ黒のコンクリートパウダー。
- */
 public class WallLanternBlock extends Block implements SimpleWaterloggedBlock {
-
     public static final BooleanProperty HANGING = BlockStateProperties.HANGING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final BooleanProperty NORTH = BlockStateProperties.NORTH;
@@ -54,31 +40,19 @@ public class WallLanternBlock extends Block implements SimpleWaterloggedBlock {
             Direction.SOUTH, SOUTH,
             Direction.WEST, WEST);
 
-    /** ランタン本体 (床置き)。バニラ LanternBlock.AABB と同一 */
     private static final VoxelShape BODY = Shapes.or(
             Block.box(5.0D, 0.0D, 5.0D, 11.0D, 7.0D, 11.0D),
             Block.box(6.0D, 7.0D, 6.0D, 10.0D, 9.0D, 10.0D));
-    /** ランタン本体 (天井吊り)。バニラ LanternBlock.HANGING_AABB と同一 */
     private static final VoxelShape BODY_HANGING = Shapes.or(
             Block.box(5.0D, 1.0D, 5.0D, 11.0D, 8.0D, 11.0D),
             Block.box(6.0D, 8.0D, 6.0D, 10.0D, 10.0D, 10.0D));
-    /** 支柱 (鎖): 調整中のため現在未参照。blockstate・判定とも外してある */
-    private static final VoxelShape CHAIN = Block.box(7.0D, 8.0D, 7.0D, 9.0D, 16.0D, 9.0D);
-    /** 支柱アーム (細身2px・頂部y14-16)。中央の鎖と繋がり隣ブロック面まで伸ばす */
     private static final VoxelShape ARM_NORTH = Block.box(7.0D, 14.0D, 0.0D, 9.0D, 16.0D, 8.0D);
     private static final VoxelShape ARM_SOUTH = Block.box(7.0D, 14.0D, 8.0D, 9.0D, 16.0D, 16.0D);
     private static final VoxelShape ARM_EAST = Block.box(8.0D, 14.0D, 7.0D, 16.0D, 16.0D, 9.0D);
     private static final VoxelShape ARM_WEST = Block.box(0.0D, 14.0D, 7.0D, 8.0D, 16.0D, 9.0D);
 
-    public WallLanternBlock() {
-        // バニラランタン相当 (光15・ランタン音)。requiresCorrectToolForDrops は付けない
-        // (mineableタグ未登録だと全ツールで不ドロップになるため)
-        super(BlockBehaviour.Properties.of()
-                .mapColor(MapColor.NONE).sound(SoundType.LANTERN)
-                .strength(0.3F, 300F)
-                .lightLevel(state -> 15)
-                .noOcclusion()
-                .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false));
+    public WallLanternBlock(BlockBehaviour.Properties props) {
+        super(props);
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(HANGING, false)
                 .setValue(WATERLOGGED, false)
@@ -91,9 +65,6 @@ public class WallLanternBlock extends Block implements SimpleWaterloggedBlock {
         builder.add(HANGING, WATERLOGGED, NORTH, EAST, SOUTH, WEST);
     }
 
-    /**
-     * フェンス式接続判定: 同種ブロック同士は連結し、それ以外は堅固な面に支柱を伸ばす。
-     */
     private boolean connectsTo(BlockState neighbor, boolean sturdyFace) {
         return neighbor.getBlock() instanceof WallLanternBlock || sturdyFace;
     }
@@ -104,7 +75,6 @@ public class WallLanternBlock extends Block implements SimpleWaterloggedBlock {
         return this.connectsTo(neighbor, neighbor.isFaceSturdy(level, neighborPos, dir.getOpposite()));
     }
 
-    /** 吊り表示か (下支えなし = 天井吊り・壁付け浮遊時は吊りモデル。床置きのみ据え置き) */
     private static boolean hangingFor(LevelReader level, BlockPos pos) {
         return !Block.canSupportCenter(level, pos.below(), Direction.UP);
     }
@@ -120,16 +90,12 @@ public class WallLanternBlock extends Block implements SimpleWaterloggedBlock {
                 .setValue(SOUTH, this.connectedAt(level, pos, Direction.SOUTH))
                 .setValue(WEST, this.connectedAt(level, pos, Direction.WEST))
                 .setValue(HANGING, hangingFor(context.getLevel(), pos))
-                .setValue(WATERLOGGED, context.getLevel().getFluidState(pos).getType() == Fluids.WATER);
-        // 床・天井・壁のいずれにも支えが無ければ設置不可 (バニラランタンと同様に null)
+                .setValue(WATERLOGGED, context.getLevel().getFluidState(pos).isSourceOfType(Fluids.WATER));
         return state.canSurvive(context.getLevel(), pos) ? state : null;
     }
 
-    /**
-     * 支え判定: 下支え (床置き)・上支え (天井吊り)・いずれかの壁面の堅固な面があれば成立。
-     */
     @Override
-    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         if (Block.canSupportCenter(level, pos.below(), Direction.UP)) {
             return true;
         }
@@ -146,10 +112,10 @@ public class WallLanternBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction dir, BlockState neighborState,
-            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
+            BlockPos pos, Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
         BlockState result = state;
         if (dir.getAxis().getPlane() == Direction.Plane.HORIZONTAL) {
@@ -163,8 +129,7 @@ public class WallLanternBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        // 吊り時はバニラ鎖つきモデル (判定は本体のみ、バニラ準拠)。据え置き時は鎖なし
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         VoxelShape shape = state.getValue(HANGING) ? BODY_HANGING : BODY;
         if (state.getValue(NORTH)) {
             shape = Shapes.or(shape, ARM_NORTH);
@@ -182,17 +147,17 @@ public class WallLanternBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    public FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+    protected FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override
-    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
         return false;
     }
 
     @Override
-    public BlockState rotate(BlockState state, Rotation rot) {
+    protected BlockState rotate(BlockState state, Rotation rot) {
         return switch (rot) {
             case NONE -> state;
             case CLOCKWISE_90 -> state
@@ -214,7 +179,7 @@ public class WallLanternBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    public BlockState mirror(BlockState state, Mirror mirror) {
+    protected BlockState mirror(BlockState state, Mirror mirror) {
         return switch (mirror) {
             case NONE -> state;
             case LEFT_RIGHT -> state

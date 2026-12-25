@@ -2,13 +2,8 @@ package ruby.bamboo.block;
 
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.DyeColor;
+import org.jspecify.annotations.Nullable;
 
-import javax.annotation.Nullable;
-
-/**
- * 竹鉢の色 — SakuraLeave 8色を核に、欠落8色をバニラ調で補完。既定はBROWN。
- * WHITE/PURPLE/MAGENTA/PINK/GREEN/RED/YELLOW/ORANGE は SakuraLeave.EnumLeave の色を流用。
- */
 public enum BambooPotColor implements StringRepresentable {
     WHITE(DyeColor.WHITE, 0xFFFFFF),
     ORANGE(DyeColor.ORANGE, 0xFFC600),
@@ -43,12 +38,11 @@ public enum BambooPotColor implements StringRepresentable {
 
     @Nullable
     public static BambooPotColor fromDye(DyeColor dye) {
-        for (BambooPotColor c : values()) if (c.dye == dye) return c;
+        for (BambooPotColor c : values()) {
+            if (c.dye == dye) {
+                return c;
+            }
+        }
         return null;
-    }
-
-    public static BambooPotColor fromDyeOrDefault(DyeColor dye) {
-        BambooPotColor c = fromDye(dye);
-        return c != null ? c : BROWN;
     }
 }

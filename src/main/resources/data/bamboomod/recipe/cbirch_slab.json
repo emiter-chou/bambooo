@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "XXX"
+  ],
+  "key": {
+    "X": "bamboomod:cbirch"
+  },
+  "result": {
+    "id": "bamboomod:cbirch_slab",
+    "count": 6
+  }
+}

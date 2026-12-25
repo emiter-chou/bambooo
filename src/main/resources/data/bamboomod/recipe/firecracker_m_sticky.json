@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "bamboomod:firecracker_m",
+    "minecraft:slime_ball"
+  ],
+  "result": {
+    "id": "bamboomod:firecracker_m_sticky"
+  }
+}

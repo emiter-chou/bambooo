@@ -1,13 +1,5 @@
 package ruby.bamboo.entity;
 
-/**
- * 掛け軸の柄 (旧 EnumKakeziku の1.20.1移植。タイトル・サイズ・UVオフセットを verbatim 踏襲)。
- * <p>
- * テクスチャ {@code textures/entity/kakeziku.png} (256x256) 内の配置:
- * 前半12柄は 16x32 を y=0 段に、後半12柄は 16x48 を y=32 段に並べる。
- * <p>
- * Matsu の title が旧通り "Matsh" なのは旧バグの踏襲 (NBT互換のため残す)。
- */
 public enum KakezikuMotive {
     TATU("Tatu", 16, 32, 0, 0),
     WA("Wa", 16, 32, 16, 0),
@@ -34,12 +26,9 @@ public enum KakezikuMotive {
     YANAGI("Yanagi", 16, 48, 160, 32),
     KIRI("Kiri", 16, 48, 176, 32);
 
-    /** NBT "Motive" に保存するタイトル (旧 title フィールド相当) */
     public final String title;
-    /** 幅・高さ (ピクセル。16px = 1ブロック) */
     public final int sizeX;
     public final int sizeY;
-    /** テクスチャ内の左上オフセット (ピクセル) */
     public final int offsetX;
     public final int offsetY;
 

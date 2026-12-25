@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "bamboomod:brick_brown"
+  },
+  "result": {
+    "id": "bamboomod:brick_brown_slab",
+    "count": 6
+  }
+}

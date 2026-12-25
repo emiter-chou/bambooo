@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "wooden_slab",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "bamboomod:sakura_planks"
+  },
+  "result": {
+    "id": "bamboomod:sakura_slab",
+    "count": 6
+  }
+}

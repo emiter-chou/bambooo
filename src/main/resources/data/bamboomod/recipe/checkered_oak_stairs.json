@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "checkered_stairs",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": "bamboomod:checkered_oak"
+  },
+  "result": {
+    "id": "bamboomod:checkered_oak_stairs",
+    "count": 4
+  }
+}

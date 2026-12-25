@@ -3,23 +3,20 @@ package ruby.bamboo.block;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
-/**
- * ハーフ畳。通常畳 ({@link TatamiBlock}) と同じ向き (facing) を持つ Slab。
- * 織り目の向きを合わせるため、設置向きの扱いも通常畳と同一 (時計回り90度)。
- */
 public class TatamiSlabBlock extends SlabBlock {
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-
-    public TatamiSlabBlock(BlockBehaviour.Properties props) {
-        super(props);
+    public TatamiSlabBlock(BlockBehaviour.Properties properties) {
+        super(properties);
         this.registerDefaultState(this.defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
@@ -31,10 +28,17 @@ public class TatamiSlabBlock extends SlabBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockState base = super.getStateForPlacement(context);
-        if (base == null) {
-            return null;
-        }
-        return base.setValue(FACING, context.getHorizontalDirection().getClockWise());
+        BlockState state = super.getStateForPlacement(context);
+        return state == null ? null : state.setValue(FACING, context.getHorizontalDirection());
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 }

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bamboomod:tatami_non_border"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bamboomod:blocks/tatami_non_border"
+}

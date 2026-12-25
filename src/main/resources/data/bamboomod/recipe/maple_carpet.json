@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##"
+  ],
+  "key": {
+    "#": "bamboomod:maple_leave"
+  },
+  "result": {
+    "id": "bamboomod:maple_carpet",
+    "count": 3
+  }
+}

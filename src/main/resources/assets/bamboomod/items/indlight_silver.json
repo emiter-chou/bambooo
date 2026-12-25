@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "bamboomod:item/indlight_silver",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 10133921
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/carpet",
+  "textures": {
+    "wool": "bamboomod:block/tatami_tan_nsx"
+  }
+}

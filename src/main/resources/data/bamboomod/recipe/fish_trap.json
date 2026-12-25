@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "#o#",
+    "###"
+  ],
+  "key": {
+    "#": "minecraft:iron_bars",
+    "o": "bamboomod:fishing_bait"
+  },
+  "result": {
+    "id": "bamboomod:fish_trap"
+  }
+}

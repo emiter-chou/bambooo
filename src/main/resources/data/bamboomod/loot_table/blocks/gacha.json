@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "bamboomod:gacha",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "bamboomod:gacha"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bamboomod:blocks/gacha"
+}

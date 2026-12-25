@@ -3,729 +3,462 @@ package ruby.bamboo.core.init;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.DoubleHighBlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CarpetBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import ruby.bamboo.BambooMod;
 import ruby.bamboo.block.AndonBlock;
 import ruby.bamboo.block.BambooBlock;
 import ruby.bamboo.block.BambooPaneBlock;
 import ruby.bamboo.block.BambooPotBlock;
 import ruby.bamboo.block.BambooShootBlock;
+import ruby.bamboo.block.BeanPlantBlock;
+import ruby.bamboo.block.BlindBlock;
 import ruby.bamboo.block.BroomBlock;
+import ruby.bamboo.block.CampfireBlock;
+import ruby.bamboo.block.CutBlock;
 import ruby.bamboo.block.FireflyBottleBlock;
 import ruby.bamboo.block.FishTrapBlock;
 import ruby.bamboo.block.FlowerBedBlock;
-import ruby.bamboo.block.KagaribiBlock;
-import ruby.bamboo.block.ShokudaiBlock;
-import ruby.bamboo.block.IndLightBlock;
-import ruby.bamboo.block.KitunebiBlock;
-import ruby.bamboo.block.CampfireBlock;
-import ruby.bamboo.block.GinkgoLeaveBlock;
 import ruby.bamboo.block.GachaBlock;
-import ruby.bamboo.block.GinkgoLogBlock;
+import ruby.bamboo.block.GinkgoLeaveBlock;
 import ruby.bamboo.block.GinkgoSaplingBlock;
 import ruby.bamboo.block.HiganOreBlock;
 import ruby.bamboo.block.HinokiLeaveBlock;
-import ruby.bamboo.block.HinokiLogBlock;
 import ruby.bamboo.block.HinokiSaplingBlock;
+import ruby.bamboo.block.HutonBlock;
+import ruby.bamboo.block.IndLightBlock;
 import ruby.bamboo.block.JPChestBlock;
+import ruby.bamboo.block.KagaribiBlock;
+import ruby.bamboo.block.KitunebiBlock;
 import ruby.bamboo.block.LeafCarpetBlock;
 import ruby.bamboo.block.MapleLeaveBlock;
-import ruby.bamboo.block.MapleLogBlock;
 import ruby.bamboo.block.MapleSaplingBlock;
-import ruby.bamboo.block.MillStoneBlock;
 import ruby.bamboo.block.MillBlock;
+import ruby.bamboo.block.MillStoneBlock;
+import ruby.bamboo.block.MiniatureBlock;
+import ruby.bamboo.block.NorenBlock;
 import ruby.bamboo.block.PaddyFieldBlock;
 import ruby.bamboo.block.RicePlantBlock;
-import ruby.bamboo.block.TomatoPlantBlock;
-import ruby.bamboo.block.BeanPlantBlock;
 import ruby.bamboo.block.SakuraLeaveBlock;
-import ruby.bamboo.block.SakuraLogBlock;
 import ruby.bamboo.block.SakuraSaplingBlock;
-import ruby.bamboo.block.CutBlock;
-import ruby.bamboo.block.HutonBlock;
-import ruby.bamboo.block.MiniatureBlock;
-import ruby.bamboo.block.BlindBlock;
-import ruby.bamboo.block.NorenBlock;
+import ruby.bamboo.block.ShokudaiBlock;
 import ruby.bamboo.block.SlideDoorBlock;
 import ruby.bamboo.block.SpringBlock;
 import ruby.bamboo.block.SpringWaterBlock;
 import ruby.bamboo.block.TatamiBlock;
 import ruby.bamboo.block.TatamiSlabBlock;
+import ruby.bamboo.block.TomatoPlantBlock;
 import ruby.bamboo.block.WallLanternBlock;
 import ruby.bamboo.block.WallShelfBlock;
-import ruby.bamboo.block.entity.MiniatureBlockEntity;
-import ruby.bamboo.item.CampfireItem;
-import ruby.bamboo.item.FireflyBottleItem;
-import ruby.bamboo.item.CutBlockItem;
-import ruby.bamboo.item.MiniatureItem;
 
-/**
- * ブロック登録。旧 BambooData.@BambooBlock アノテーション + DataLoader の置き換え。
- * <p>
- * 登録は {@link ruby.bamboo.BambooMod#BLOCKS} DeferredRegister に対して明示的に行う。
- * 名前は旧版の registry name と一致させている (既存ワールド/レシピ互換用)。
- */
 public final class BambooBlocks {
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(BambooMod.MOD_ID);
 
-    // ===== 縦スライス第1弾: シンプルブロック =====
+    private static BlockBehaviour.Properties wood() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(2.0F, 3.0F);
+    }
 
-    /** わらブロック (旧 wara / deco系)。slab・stairs共に無機能装飾 */
-    public static final RegistryObject<Block> WARA = register("wara",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_YELLOW).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<SlabBlock> WARA_SLAB = register("wara_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_YELLOW).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<StairBlock> WARA_STAIRS = register("wara_stairs",
-            () -> new StairBlock(WARA.get().defaultBlockState(), BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_YELLOW).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
+    private static BlockBehaviour.Properties woodColor(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).sound(BlockSoundSets.WOOD).strength(1.0F, 3.0F);
+    }
 
-    /** 桜の木材 (sakura_planks) */
-    public static final RegistryObject<SakuraPlankBlock> SAKURA_PLANKS = register("sakura_planks",
-            () -> new SakuraPlankBlock(props(MapColor.COLOR_PINK, SoundType.WOOD).strength(0.2f, 1.0f)));
+    private static BlockBehaviour.Properties stone() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(BlockSoundSets.STONE).strength(1.5F, 6.0F);
+    }
 
-    /** もみじの木材 (maple_planks)。淡黄白色・均質緻密 */
-    public static final RegistryObject<Block> MAPLE_PLANKS = register("maple_planks",
-            () -> new Block(props(MapColor.SAND, SoundType.WOOD).strength(0.2f, 1.0f)));
-    public static final RegistryObject<SlabBlock> MAPLE_SLAB = register("maple_slab",
-            () -> new SlabBlock(props(MapColor.SAND, SoundType.WOOD).strength(0.2f, 1.0f)));
-    public static final RegistryObject<StairBlock> MAPLE_STAIRS = register("maple_stairs",
-            () -> new StairBlock(MAPLE_PLANKS.get().defaultBlockState(), props(MapColor.SAND, SoundType.WOOD).strength(0.2f, 1.0f)));
+    private static BlockBehaviour.Properties brick(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).sound(BlockSoundSets.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops();
+    }
 
-    /** いちょうの木材 (ginkgo_planks)。淡黄・年輪不明瞭・均質 */
-    public static final RegistryObject<Block> GINKGO_PLANKS = register("ginkgo_planks",
-            () -> new Block(props(MapColor.COLOR_YELLOW, SoundType.WOOD).strength(0.2f, 1.0f)));
-    public static final RegistryObject<SlabBlock> GINKGO_SLAB = register("ginkgo_slab",
-            () -> new SlabBlock(props(MapColor.COLOR_YELLOW, SoundType.WOOD).strength(0.2f, 1.0f)));
-    public static final RegistryObject<StairBlock> GINKGO_STAIRS = register("ginkgo_stairs",
-            () -> new StairBlock(GINKGO_PLANKS.get().defaultBlockState(), props(MapColor.COLOR_YELLOW, SoundType.WOOD).strength(0.2f, 1.0f)));
+    private static BlockBehaviour.Properties kayaProps() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).sound(BlockSoundSets.GRASS).strength(0.6F, 1.0F);
+    }
 
-    /** ヒノキの木材 (hinoki_planks)。黄白＋淡紅・直線木目・光沢 */
-    public static final RegistryObject<Block> HINOKI_PLANKS = register("hinoki_planks",
-            () -> new Block(props(MapColor.TERRACOTTA_WHITE, SoundType.WOOD).strength(0.2f, 1.0f)));
-    public static final RegistryObject<SlabBlock> HINOKI_SLAB = register("hinoki_slab",
-            () -> new SlabBlock(props(MapColor.TERRACOTTA_WHITE, SoundType.WOOD).strength(0.2f, 1.0f)));
-    public static final RegistryObject<StairBlock> HINOKI_STAIRS = register("hinoki_stairs",
-            () -> new StairBlock(HINOKI_PLANKS.get().defaultBlockState(), props(MapColor.TERRACOTTA_WHITE, SoundType.WOOD).strength(0.2f, 1.0f)));
+    private static BlockBehaviour.Properties waraProps() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).sound(BlockSoundSets.GRASS).strength(0.5F, 300.0F);
+    }
 
-    // ===== 竹柵/欄間系 (旧 bamboopane meta=0..3 を独立ブロック化) =====
+    private static BlockBehaviour.Properties tatamiProps() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).sound(BlockSoundSets.GRASS).strength(0.6F, 1.0F);
+    }
 
-    public static final RegistryObject<BambooPaneBlock> BAMBOO_PANE = registerPane(BambooPaneBlock.Variant.NORMAL);
-    public static final RegistryObject<BambooPaneBlock> BAMBOO_PANE2 = registerPane(BambooPaneBlock.Variant.TAN1);
-    public static final RegistryObject<BambooPaneBlock> BAMBOO_PANE3 = registerPane(BambooPaneBlock.Variant.TAN2);
-    public static final RegistryObject<BambooPaneBlock> RANMA = registerPane(BambooPaneBlock.Variant.RANMA);
+    private static BlockBehaviour.Properties slideDoorProps(boolean glass) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOD)
+                .sound(glass ? BlockSoundSets.GLASS : BlockSoundSets.WOOD)
+                .strength(1.0F)
+                .noOcclusion()
+                .isSuffocating((s, l, p) -> false)
+                .isViewBlocking((s, l, p, a) -> false);
+    }
 
-    // ===== 第2弾: デコレーション系 (kawara/plaster/namako/kaya/cbirch/coak/cpine + wara) =====
+    private static BlockBehaviour.Properties leafProps(MapColor color) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(color)
+                .sound(BlockSoundSets.CHERRY_LEAVES)
+                .strength(0.2F)
+                .randomTicks()
+                .noOcclusion()
+                .lightLevel(s -> 9)
+                .isSuffocating((s, l, p) -> false)
+                .isViewBlocking((s, l, p, a) -> false)
+                .pushReaction(PushReaction.POPPED);
+    }
 
-    public static final RegistryObject<Block> KAWARA = register("kawara",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_GRAY).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<SlabBlock> KAWARA_SLAB = register("kawara_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_GRAY).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<StairBlock> KAWARA_STAIRS = register("kawara_stairs",
-            () -> new StairBlock(KAWARA.get().defaultBlockState(), BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_GRAY).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<Block> PLASTER = register("plaster",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.QUARTZ).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<SlabBlock> PLASTER_SLAB = register("plaster_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<StairBlock> PLASTER_STAIRS = register("plaster_stairs",
-            () -> new StairBlock(PLASTER.get().defaultBlockState(), BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<Block> NAMAKO = register("namako",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.DEEPSLATE).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<SlabBlock> NAMAKO_SLAB = register("namako_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<StairBlock> NAMAKO_STAIRS = register("namako_stairs",
-            () -> new StairBlock(NAMAKO.get().defaultBlockState(), BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<Block> KAYA = register("kaya",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_BROWN).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<SlabBlock> KAYA_SLAB = register("kaya_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_BROWN).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<StairBlock> KAYA_STAIRS = register("kaya_stairs",
-            () -> new StairBlock(KAYA.get().defaultBlockState(), BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_BROWN).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<Block> CBIRCH = register("cbirch",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<SlabBlock> CBIRCH_SLAB = register("cbirch_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<StairBlock> CBIRCH_STAIRS = register("cbirch_stairs",
-            () -> new StairBlock(CBIRCH.get().defaultBlockState(), BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<Block> COAK = register("coak",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<SlabBlock> COAK_SLAB = register("coak_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<StairBlock> COAK_STAIRS = register("coak_stairs",
-            () -> new StairBlock(COAK.get().defaultBlockState(), BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<Block> CPINE = register("cpine",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<SlabBlock> CPINE_SLAB = register("cpine_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_BROWN).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
-    public static final RegistryObject<StairBlock> CPINE_STAIRS = register("cpine_stairs",
-            () -> new StairBlock(CPINE.get().defaultBlockState(), BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_BROWN).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE).strength(0.5F, 300F)));
+    private static BlockBehaviour.Properties saplingProps() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.PLANT)
+                .sound(BlockSoundSets.CHERRY_SAPLING)
+                .noCollision()
+                .randomTicks()
+                .instabreak()
+                .pushReaction(PushReaction.POPPED);
+    }
 
-    // ===== 第3弾: 畫 (旧metaバリアントを4種の独立ブロック化) =====
+    private static BlockBehaviour.Properties leafCarpetProps(MapColor color) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(color)
+                .sound(BlockSoundSets.GRASS)
+                .strength(0.2F)
+                .noOcclusion()
+                .isSuffocating((s, l, p) -> false)
+                .isViewBlocking((s, l, p, a) -> false);
+    }
 
-    /** 畳 (通常) - 旧 Tatami meta=0 */
-    public static final RegistryObject<TatamiBlock> TATAMI = register("tatami",
-            () -> new TatamiBlock(TatamiBlock.Variant.NORMAL));
-    /** 縁無し畳 - 旧 meta=1 */
-    public static final RegistryObject<TatamiBlock> TATAMI_NON_BORDER = register("tatami_non_border",
-            () -> new TatamiBlock(TatamiBlock.Variant.NON_BORDER));
-    /** 日焼け畳 - 旧 meta=2 */
-    public static final RegistryObject<TatamiBlock> TATAMI_TAN = register("tatami_tan",
-            () -> new TatamiBlock(TatamiBlock.Variant.TAN));
-    /** 縁無し日焼け畳 - 旧 meta=3 */
-    public static final RegistryObject<TatamiBlock> TATAMI_TAN_NON_BORDER = register("tatami_tan_non_border",
-            () -> new TatamiBlock(TatamiBlock.Variant.TAN_NON_BORDER));
+    private static BlockBehaviour.Properties cropProps() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.PLANT)
+                .sound(BlockSoundSets.CROP)
+                .noCollision()
+                .randomTicks()
+                .instabreak()
+                .pushReaction(PushReaction.POPPED);
+    }
 
-    // ===== 第3弾: 間接照明16色 =====
+    private static Supplier<BlockBehaviour.Properties> oreProps(boolean deepslate) {
+        return () -> BlockBehaviour.Properties.of()
+                .mapColor(deepslate ? MapColor.DEEPSLATE : MapColor.STONE)
+                .sound(deepslate ? BlockSoundSets.DEEPSLATE : BlockSoundSets.STONE)
+                .strength(deepslate ? 4.5F : 3.0F, 3.0F)
+                .requiresCorrectToolForDrops();
+    }
 
-    public static final List<RegistryObject<Block>> INDLIGHTS = registerIndLights();
+    // === Building Blocks & Slabs (Stage 5 MVP) ===
+    public static final DeferredBlock<Block> PLASTER = BLOCKS.registerSimpleBlock("plaster", BambooBlocks::stone);
+    public static final DeferredBlock<Block> NAMAKO = BLOCKS.registerSimpleBlock("namako", BambooBlocks::stone);
+    public static final DeferredBlock<Block> CHECKERED_OAK = BLOCKS.registerSimpleBlock("checkered_oak", BambooBlocks::wood);
+    public static final DeferredBlock<Block> CHECKERED_PINE = BLOCKS.registerSimpleBlock("checkered_pine", BambooBlocks::wood);
+    public static final DeferredBlock<Block> CHECKERED_BIRCH = BLOCKS.registerSimpleBlock("checkered_birch", BambooBlocks::wood);
+    public static final DeferredBlock<Block> KAWARA = BLOCKS.registerSimpleBlock("kawara", BambooBlocks::stone);
+    public static final DeferredBlock<Block> KAYA = BLOCKS.registerSimpleBlock("kaya", BambooBlocks::kayaProps);
+    public static final DeferredBlock<RotatedPillarBlock> SAKURA_PLANKS = BLOCKS.registerBlock("sakura_planks", RotatedPillarBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<Block> YOROIITA = BLOCKS.registerSimpleBlock("yoroiita", BambooBlocks::wood);
 
-    // ===== 第4弾: シンプル植物 (竹・たけのこ・稲・さくら系) =====
+    public static final DeferredBlock<SlabBlock> PLASTER_SLAB = BLOCKS.registerBlock("plaster_slab", SlabBlock::new, BambooBlocks::stone);
+    public static final DeferredBlock<SlabBlock> NAMAKO_SLAB = BLOCKS.registerBlock("namako_slab", SlabBlock::new, BambooBlocks::stone);
+    public static final DeferredBlock<SlabBlock> CHECKERED_OAK_SLAB = BLOCKS.registerBlock("checkered_oak_slab", SlabBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<SlabBlock> CHECKERED_PINE_SLAB = BLOCKS.registerBlock("checkered_pine_slab", SlabBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<SlabBlock> CHECKERED_BIRCH_SLAB = BLOCKS.registerBlock("checkered_birch_slab", SlabBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<SlabBlock> KAWARA_SLAB = BLOCKS.registerBlock("kawara_slab", SlabBlock::new, BambooBlocks::stone);
+    public static final DeferredBlock<SlabBlock> KAYA_SLAB = BLOCKS.registerBlock("kaya_slab", SlabBlock::new, BambooBlocks::kayaProps);
+    public static final DeferredBlock<SlabBlock> SAKURA_SLAB = BLOCKS.registerBlock("sakura_slab", SlabBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<SlabBlock> YOROIITA_SLAB = BLOCKS.registerBlock("yoroiita_slab", SlabBlock::new, BambooBlocks::wood);
 
-    /** 竹ブロック (旧 bamboo)。BlockItem無し (ドロップは別アイテム bamboo、植え付けは bamboo_shoot)。XZオフセット(seed揺らぎ)あり */
-    public static final RegistryObject<BambooBlock> BAMBOO = registerNoItem("bamboo",
-            () -> new BambooBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.BAMBOO)
-                    // 旧 setHardness(0.75F)/setResistance(1F)。適正ツールは mineable/axe タグ側
-                    .strength(0.75F, 1.0F).randomTicks().noOcclusion().dynamicShape()
-                    .offsetType(BlockBehaviour.OffsetType.XZ)));
+    public static final DeferredBlock<StairBlock> KAYA_STAIRS = BLOCKS.registerBlock(
+            "kaya_stairs", p -> new StairBlock(KAYA.get().defaultBlockState(), p), BambooBlocks::kayaProps);
+    public static final DeferredBlock<CarpetBlock> DECO_CARPET = BLOCKS.registerBlock(
+            "deco_carpet", CarpetBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).sound(BlockSoundSets.GRASS).strength(0.2F).noOcclusion());
 
-    /** たけのこ (旧 bamboo_shoot / shoot) */
-    public static final RegistryObject<BambooShootBlock> BAMBOO_SHOOT = register("bamboo_shoot",
-            () -> new BambooShootBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.CROP)
-                    // 旧 setHardness(0.05F)。適正ツールは mineable/hoe タグ側
-                    .strength(0.05F).randomTicks().noCollission()));
+    // === Wave 1: Additional Deco Blocks, Slabs & Stairs ===
+    public static final DeferredBlock<Block> WARA = BLOCKS.registerSimpleBlock("wara", BambooBlocks::waraProps);
+    public static final DeferredBlock<SlabBlock> WARA_SLAB = BLOCKS.registerBlock("wara_slab", SlabBlock::new, BambooBlocks::waraProps);
+    public static final DeferredBlock<StairBlock> WARA_STAIRS = BLOCKS.registerBlock(
+            "wara_stairs", p -> new StairBlock(WARA.get().defaultBlockState(), p), BambooBlocks::waraProps);
 
-    /** 稲 (旧 rice_plant) */
-    public static final RegistryObject<RicePlantBlock> RICE_PLANT = registerNoItem("rice_plant",
-            () -> new RicePlantBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.CROP)
-                    .strength(0.0f).randomTicks().noCollission().instabreak()));
+    public static final DeferredBlock<Block> STRAW_BLOCK = BLOCKS.registerSimpleBlock("straw_block", BambooBlocks::waraProps);
+    public static final DeferredBlock<SlabBlock> STRAW_SLAB = BLOCKS.registerBlock("straw_slab", SlabBlock::new, BambooBlocks::waraProps);
+    public static final DeferredBlock<StairBlock> STRAW_STAIRS = BLOCKS.registerBlock(
+            "straw_stairs", p -> new StairBlock(STRAW_BLOCK.get().defaultBlockState(), p), BambooBlocks::waraProps);
 
-    /** トマト (旧 tomatoPlant)。種兼用アイテム tomato で植える */
-    public static final RegistryObject<TomatoPlantBlock> TOMATO_PLANT = registerNoItem("tomato_plant",
-            () -> new TomatoPlantBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.CROP)
-                    .strength(0.0f).randomTicks().noCollission().instabreak()));
+    public static final DeferredBlock<Block> CBIRCH = BLOCKS.registerSimpleBlock("cbirch", () -> woodColor(MapColor.SAND));
+    public static final DeferredBlock<SlabBlock> CBIRCH_SLAB = BLOCKS.registerBlock("cbirch_slab", SlabBlock::new, () -> woodColor(MapColor.SAND));
+    public static final DeferredBlock<StairBlock> CBIRCH_STAIRS = BLOCKS.registerBlock(
+            "cbirch_stairs", p -> new StairBlock(CBIRCH.get().defaultBlockState(), p), () -> woodColor(MapColor.SAND));
 
-    /** 豆 (旧 beanPlant)。種兼用アイテム bean で植える */
-    public static final RegistryObject<BeanPlantBlock> BEAN_PLANT = registerNoItem("bean_plant",
-            () -> new BeanPlantBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.CROP)
-                    .strength(0.0f).randomTicks().noCollission().instabreak()));
+    public static final DeferredBlock<Block> COAK = BLOCKS.registerSimpleBlock("coak", () -> woodColor(MapColor.WOOD));
+    public static final DeferredBlock<SlabBlock> COAK_SLAB = BLOCKS.registerBlock("coak_slab", SlabBlock::new, () -> woodColor(MapColor.WOOD));
+    public static final DeferredBlock<StairBlock> COAK_STAIRS = BLOCKS.registerBlock(
+            "coak_stairs", p -> new StairBlock(COAK.get().defaultBlockState(), p), () -> woodColor(MapColor.WOOD));
 
-    /** 田んぼ (旧 paddy_field / sakura PaddyField)。FarmlandBlock継承 + WATERLOGGED */
-    public static final RegistryObject<PaddyFieldBlock> PADDY_FIELD = register("paddy_field",
-            () -> new PaddyFieldBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.DIRT).sound(SoundType.GRAVEL)
-                    .strength(0.6F).randomTicks()));
+    public static final DeferredBlock<Block> CPINE = BLOCKS.registerSimpleBlock("cpine", () -> woodColor(MapColor.TERRACOTTA_BROWN));
+    public static final DeferredBlock<SlabBlock> CPINE_SLAB = BLOCKS.registerBlock("cpine_slab", SlabBlock::new, () -> woodColor(MapColor.TERRACOTTA_BROWN));
+    public static final DeferredBlock<StairBlock> CPINE_STAIRS = BLOCKS.registerBlock(
+            "cpine_stairs", p -> new StairBlock(CPINE.get().defaultBlockState(), p), () -> woodColor(MapColor.TERRACOTTA_BROWN));
 
-    /** 桜の苗木 (旧 sakura_sapling) */
-    public static final RegistryObject<SakuraSaplingBlock> SAKURA_SAPLING = register("sakura_sapling",
-            () -> new SakuraSaplingBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.GRASS)
-                    .strength(0.0f).randomTicks().noCollission().instabreak()));
+    public static final DeferredBlock<StairBlock> PLASTER_STAIRS = BLOCKS.registerBlock(
+            "plaster_stairs", p -> new StairBlock(PLASTER.get().defaultBlockState(), p), BambooBlocks::stone);
+    public static final DeferredBlock<StairBlock> NAMAKO_STAIRS = BLOCKS.registerBlock(
+            "namako_stairs", p -> new StairBlock(NAMAKO.get().defaultBlockState(), p), BambooBlocks::stone);
+    public static final DeferredBlock<StairBlock> KAWARA_STAIRS = BLOCKS.registerBlock(
+            "kawara_stairs", p -> new StairBlock(KAWARA.get().defaultBlockState(), p), BambooBlocks::stone);
 
-    /** 桜の原木 (旧 sakura_log) */
-    public static final RegistryObject<SakuraLogBlock> SAKURA_LOG = register("sakura_log",
-            () -> new SakuraLogBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).sound(SoundType.WOOD)
-                    .strength(2.0f)));
+    public static final DeferredBlock<StairBlock> CHECKERED_OAK_STAIRS = BLOCKS.registerBlock(
+            "checkered_oak_stairs", p -> new StairBlock(CHECKERED_OAK.get().defaultBlockState(), p), BambooBlocks::wood);
+    public static final DeferredBlock<StairBlock> CHECKERED_BIRCH_STAIRS = BLOCKS.registerBlock(
+            "checkered_birch_stairs", p -> new StairBlock(CHECKERED_BIRCH.get().defaultBlockState(), p), BambooBlocks::wood);
+    public static final DeferredBlock<StairBlock> CHECKERED_PINE_STAIRS = BLOCKS.registerBlock(
+            "checkered_pine_stairs", p -> new StairBlock(CHECKERED_PINE.get().defaultBlockState(), p), BambooBlocks::wood);
 
-    /** 桜の葉 (旧 sakura_leave) - 旧 setLightLevel(0.75F) 相当で発光 */
-    public static final RegistryObject<SakuraLeaveBlock> SAKURA_LEAVES = register("sakura_leave",
-            () -> new SakuraLeaveBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.GRASS)
-                    .strength(0.2f).randomTicks().noOcclusion()
-                    .lightLevel(state -> 9)
-                    // 1.20.1では isSuffocating/isViewBlocking 等を noOcclusion に合わせて無効化
-                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
+    public static final DeferredBlock<Block> BRICK_ORANGE = BLOCKS.registerSimpleBlock("brick_orange", () -> brick(MapColor.TERRACOTTA_ORANGE));
+    public static final DeferredBlock<SlabBlock> BRICK_ORANGE_SLAB = BLOCKS.registerBlock("brick_orange_slab", SlabBlock::new, () -> brick(MapColor.TERRACOTTA_ORANGE));
+    public static final DeferredBlock<StairBlock> BRICK_ORANGE_STAIRS = BLOCKS.registerBlock(
+            "brick_orange_stairs", p -> new StairBlock(BRICK_ORANGE.get().defaultBlockState(), p), () -> brick(MapColor.TERRACOTTA_ORANGE));
 
-    // ===== 新樹木: カエデ / イチョウ / ヒノキ (SakuraBlocks MAPLE/GINKGO/HINOKI相当) =====
+    public static final DeferredBlock<Block> BRICK_WHITE = BLOCKS.registerSimpleBlock("brick_white", () -> brick(MapColor.QUARTZ));
+    public static final DeferredBlock<SlabBlock> BRICK_WHITE_SLAB = BLOCKS.registerBlock("brick_white_slab", SlabBlock::new, () -> brick(MapColor.QUARTZ));
+    public static final DeferredBlock<StairBlock> BRICK_WHITE_STAIRS = BLOCKS.registerBlock(
+            "brick_white_stairs", p -> new StairBlock(BRICK_WHITE.get().defaultBlockState(), p), () -> brick(MapColor.QUARTZ));
 
-    /** カエデ原木 (maple_log) */
-    public static final RegistryObject<MapleLogBlock> MAPLE_LOG = register("maple_log",
-            () -> new MapleLogBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).sound(SoundType.WOOD)
-                    .strength(2.0f)));
+    public static final DeferredBlock<Block> BRICK_BROWN = BLOCKS.registerSimpleBlock("brick_brown", () -> brick(MapColor.TERRACOTTA_BROWN));
+    public static final DeferredBlock<SlabBlock> BRICK_BROWN_SLAB = BLOCKS.registerBlock("brick_brown_slab", SlabBlock::new, () -> brick(MapColor.TERRACOTTA_BROWN));
+    public static final DeferredBlock<StairBlock> BRICK_BROWN_STAIRS = BLOCKS.registerBlock(
+            "brick_brown_stairs", p -> new StairBlock(BRICK_BROWN.get().defaultBlockState(), p), () -> brick(MapColor.TERRACOTTA_BROWN));
 
-    /** イチョウ原木 (ginkgo_log) */
-    public static final RegistryObject<GinkgoLogBlock> GINKGO_LOG = register("ginkgo_log",
-            () -> new GinkgoLogBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).sound(SoundType.WOOD)
-                    .strength(2.0f)));
+    // === Sakura & Bamboo ===
+    public static final DeferredBlock<RotatedPillarBlock> SAKURA_LOG = BLOCKS.registerBlock("sakura_log", RotatedPillarBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<SakuraLeaveBlock> SAKURA_LEAVE = BLOCKS.registerBlock(
+            "sakura_leave", SakuraLeaveBlock::new, () -> leafProps(MapColor.COLOR_PINK));
+    public static final DeferredBlock<SakuraSaplingBlock> SAKURA_SAPLING = BLOCKS.registerBlock(
+            "sakura_sapling", SakuraSaplingBlock::new, BambooBlocks::saplingProps);
+    public static final DeferredBlock<LeafCarpetBlock> SAKURA_CARPET = BLOCKS.registerBlock(
+            "sakura_carpet", LeafCarpetBlock::new, () -> leafCarpetProps(MapColor.COLOR_PINK));
 
-    /** ヒノキ原木 (hinoki_log) */
-    public static final RegistryObject<HinokiLogBlock> HINOKI_LOG = register("hinoki_log",
-            () -> new HinokiLogBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).sound(SoundType.WOOD)
-                    .strength(2.0f)));
+    // === Wave 1: Maple / Ginkgo / Hinoki Trees & Leaf Carpets ===
+    public static final DeferredBlock<Block> MAPLE_PLANKS = BLOCKS.registerSimpleBlock("maple_planks", () -> woodColor(MapColor.SAND));
+    public static final DeferredBlock<SlabBlock> MAPLE_SLAB = BLOCKS.registerBlock("maple_slab", SlabBlock::new, () -> woodColor(MapColor.SAND));
+    public static final DeferredBlock<StairBlock> MAPLE_STAIRS = BLOCKS.registerBlock(
+            "maple_stairs", p -> new StairBlock(MAPLE_PLANKS.get().defaultBlockState(), p), () -> woodColor(MapColor.SAND));
+    public static final DeferredBlock<RotatedPillarBlock> MAPLE_LOG = BLOCKS.registerBlock("maple_log", RotatedPillarBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<MapleLeaveBlock> MAPLE_LEAVE = BLOCKS.registerBlock(
+            "maple_leave", MapleLeaveBlock::new, () -> leafProps(MapColor.COLOR_RED));
+    public static final DeferredBlock<MapleSaplingBlock> MAPLE_SAPLING = BLOCKS.registerBlock(
+            "maple_sapling", MapleSaplingBlock::new, BambooBlocks::saplingProps);
+    public static final DeferredBlock<LeafCarpetBlock> MAPLE_CARPET = BLOCKS.registerBlock(
+            "maple_carpet", LeafCarpetBlock::new, () -> leafCarpetProps(MapColor.COLOR_RED));
 
-    /** カエデ葉 (maple_leave) - 赤 0xC80010 */
-    public static final RegistryObject<MapleLeaveBlock> MAPLE_LEAVES = register("maple_leave",
-            () -> new MapleLeaveBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.GRASS)
-                    .strength(0.2f).randomTicks().noOcclusion()
-                    .lightLevel(state -> 9)
-                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
+    public static final DeferredBlock<Block> GINKGO_PLANKS = BLOCKS.registerSimpleBlock("ginkgo_planks", () -> woodColor(MapColor.COLOR_YELLOW));
+    public static final DeferredBlock<SlabBlock> GINKGO_SLAB = BLOCKS.registerBlock("ginkgo_slab", SlabBlock::new, () -> woodColor(MapColor.COLOR_YELLOW));
+    public static final DeferredBlock<StairBlock> GINKGO_STAIRS = BLOCKS.registerBlock(
+            "ginkgo_stairs", p -> new StairBlock(GINKGO_PLANKS.get().defaultBlockState(), p), () -> woodColor(MapColor.COLOR_YELLOW));
+    public static final DeferredBlock<RotatedPillarBlock> GINKGO_LOG = BLOCKS.registerBlock("ginkgo_log", RotatedPillarBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<GinkgoLeaveBlock> GINKGO_LEAVE = BLOCKS.registerBlock(
+            "ginkgo_leave", GinkgoLeaveBlock::new, () -> leafProps(MapColor.COLOR_YELLOW));
+    public static final DeferredBlock<GinkgoSaplingBlock> GINKGO_SAPLING = BLOCKS.registerBlock(
+            "ginkgo_sapling", GinkgoSaplingBlock::new, BambooBlocks::saplingProps);
+    public static final DeferredBlock<LeafCarpetBlock> GINKGO_CARPET = BLOCKS.registerBlock(
+            "ginkgo_carpet", LeafCarpetBlock::new, () -> leafCarpetProps(MapColor.COLOR_YELLOW));
 
-    /** イチョウ葉 (ginkgo_leave) - 黄 0xF5E600 */
-    public static final RegistryObject<GinkgoLeaveBlock> GINKGO_LEAVES = register("ginkgo_leave",
-            () -> new GinkgoLeaveBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.GRASS)
-                    .strength(0.2f).randomTicks().noOcclusion()
-                    .lightLevel(state -> 9)
-                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
+    public static final DeferredBlock<Block> HINOKI_PLANKS = BLOCKS.registerSimpleBlock("hinoki_planks", () -> woodColor(MapColor.TERRACOTTA_WHITE));
+    public static final DeferredBlock<SlabBlock> HINOKI_SLAB = BLOCKS.registerBlock("hinoki_slab", SlabBlock::new, () -> woodColor(MapColor.TERRACOTTA_WHITE));
+    public static final DeferredBlock<StairBlock> HINOKI_STAIRS = BLOCKS.registerBlock(
+            "hinoki_stairs", p -> new StairBlock(HINOKI_PLANKS.get().defaultBlockState(), p), () -> woodColor(MapColor.TERRACOTTA_WHITE));
+    public static final DeferredBlock<RotatedPillarBlock> HINOKI_LOG = BLOCKS.registerBlock("hinoki_log", RotatedPillarBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<HinokiLeaveBlock> HINOKI_LEAVE = BLOCKS.registerBlock(
+            "hinoki_leave", HinokiLeaveBlock::new, () -> leafProps(MapColor.PLANT));
+    public static final DeferredBlock<HinokiSaplingBlock> HINOKI_SAPLING = BLOCKS.registerBlock(
+            "hinoki_sapling", HinokiSaplingBlock::new, BambooBlocks::saplingProps);
+    public static final DeferredBlock<LeafCarpetBlock> HINOKI_CARPET = BLOCKS.registerBlock(
+            "hinoki_carpet", LeafCarpetBlock::new, () -> leafCarpetProps(MapColor.PLANT));
 
-    /** ヒノキ葉 (hinoki_leave) - 緑 0x3F9E55 低頻度 */
-    public static final RegistryObject<HinokiLeaveBlock> HINOKI_LEAVES = register("hinoki_leave",
-            () -> new HinokiLeaveBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.GRASS)
-                    .strength(0.2f).randomTicks().noOcclusion()
-                    .lightLevel(state -> 9)
-                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
-
-    /** カエデ苗木 */
-    public static final RegistryObject<MapleSaplingBlock> MAPLE_SAPLING = register("maple_sapling",
-            () -> new MapleSaplingBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.GRASS)
-                    .strength(0.0f).randomTicks().noCollission().instabreak()));
-
-    /** イチョウ苗木 */
-    public static final RegistryObject<GinkgoSaplingBlock> GINKGO_SAPLING = register("ginkgo_sapling",
-            () -> new GinkgoSaplingBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.GRASS)
-                    .strength(0.0f).randomTicks().noCollission().instabreak()));
-
-    /** ヒノキ苗木 */
-    public static final RegistryObject<HinokiSaplingBlock> HINOKI_SAPLING = register("hinoki_sapling",
-            () -> new HinokiSaplingBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.PLANT).sound(SoundType.GRASS)
-                    .strength(0.0f).randomTicks().noCollission().instabreak()));
-
-    /** 行灯 (旧 andon) - 旧 setLightLevel 相当で光レベル14 */
-    public static final RegistryObject<AndonBlock> ANDON = register("andon",
-            () -> new AndonBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.NONE).sound(SoundType.WOOD)
-                    .strength(0.3f, 300f)
-                    .lightLevel(state -> 14)
+    public static final DeferredBlock<BambooBlock> BAMBOO = BLOCKS.registerBlock(
+            "bamboo", BambooBlock::new,
+            () -> BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT)
+                    .sound(BlockSoundSets.BAMBOO)
+                    .strength(1.0F)
                     .noOcclusion()
-                    // CUTOUT描画相当 (1.13+ではアイテム/ブロック形状から自動判定されるが明示)
-                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
+                    .noCollision()
+                    .pushReaction(PushReaction.POPPED));
+    public static final DeferredBlock<BambooShootBlock> BAMBOO_SHOOT = BLOCKS.registerBlock(
+            "bamboo_shoot", BambooShootBlock::new,
+            () -> BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT)
+                    .sound(BlockSoundSets.BAMBOO_SAPLING)
+                    .instabreak()
+                    .noOcclusion()
+                    .noCollision()
+                    .pushReaction(PushReaction.POPPED));
 
-    /** 狐火 (旧 kitunebi) - 不可視光源 (光レベル15)。手持ち時のみ可視 */
-    public static final RegistryObject<KitunebiBlock> KITSUNEBI = register("kitunebi",
-            () -> new KitunebiBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.NONE).sound(SoundType.WOOL)
-                    // 旧 setLightLevel(1F)=15 / setHardness(0) / MaterialNone(すり抜け+ピストン非対応)
-                    .strength(0.0f).instabreak()
-                    .lightLevel(state -> 15)
-                    .noCollission().noOcclusion()
-                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
+    // === Tatami ===
+    public static final DeferredBlock<TatamiBlock> TATAMI = BLOCKS.registerBlock("tatami", TatamiBlock::new, BambooBlocks::tatamiProps);
+    public static final DeferredBlock<TatamiBlock> TATAMI_NON_BORDER = BLOCKS.registerBlock("tatami_non_border", TatamiBlock::new, BambooBlocks::tatamiProps);
+    public static final DeferredBlock<TatamiBlock> TATAMI_TAN = BLOCKS.registerBlock("tatami_tan", TatamiBlock::new, BambooBlocks::tatamiProps);
+    public static final DeferredBlock<TatamiBlock> TATAMI_TAN_NON_BORDER = BLOCKS.registerBlock("tatami_tan_non_border", TatamiBlock::new, BambooBlocks::tatamiProps);
+    public static final DeferredBlock<TatamiSlabBlock> TATAMI_SLAB = BLOCKS.registerBlock("tatami_slab", TatamiSlabBlock::new, BambooBlocks::tatamiProps);
+    public static final DeferredBlock<TatamiSlabBlock> TATAMI_TAN_SLAB = BLOCKS.registerBlock("tatami_tan_slab", TatamiSlabBlock::new, BambooBlocks::tatamiProps);
 
-    /** 和風チェスト (旧 jpchest) - 54スロット BlockEntity、大チェスト連結なし */
-    public static final RegistryObject<JPChestBlock> JP_CHEST = register("jpchest",
-            JPChestBlock::new);
+    // === Panes, Blind & Noren ===
+    public static final DeferredBlock<BambooPaneBlock> BAMBOO_PANE = BLOCKS.registerBlock(
+            "bamboo_pane", BambooPaneBlock::new, () -> wood().noOcclusion());
+    public static final DeferredBlock<BambooPaneBlock> BAMBOO_PANE2 = BLOCKS.registerBlock(
+            "bamboo_pane2", BambooPaneBlock::new, () -> wood().noOcclusion());
+    public static final DeferredBlock<BambooPaneBlock> BAMBOO_PANE3 = BLOCKS.registerBlock(
+            "bamboo_pane3", BambooPaneBlock::new, () -> wood().noOcclusion());
+    public static final DeferredBlock<BambooPaneBlock> RANMA = BLOCKS.registerBlock(
+            "ranma", BambooPaneBlock::new, () -> wood().noOcclusion());
+    public static final DeferredBlock<BlindBlock> BLIND = BLOCKS.registerBlock(
+            "blind", BlindBlock::new, () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(0.5F).noOcclusion().noCollision());
+    public static final DeferredBlock<NorenBlock> NOREN_BLUE = BLOCKS.registerBlock(
+            "noren_blue", NorenBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).sound(BlockSoundSets.WOOL).strength(0.5F).noOcclusion().noCollision());
+    public static final DeferredBlock<NorenBlock> NOREN_PURPLE = BLOCKS.registerBlock(
+            "noren_purple", NorenBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(BlockSoundSets.WOOL).strength(0.5F).noOcclusion().noCollision());
 
-    /** 石臼 (旧 millstone) - 粉砕BlockEntity。インベントリアイコンはフラット(1枚絵) */
-    public static final RegistryObject<MillStoneBlock> MILLSTONE = register("millstone",
-            MillStoneBlock::new);
+    // === Lighting, Garden Deco & Furniture ===
+    public static final DeferredBlock<AndonBlock> ANDON = BLOCKS.registerBlock(
+            "andon", AndonBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(0.5F).noOcclusion().lightLevel(s -> 15));
+    public static final DeferredBlock<KitunebiBlock> KITUNEBI = BLOCKS.registerBlock(
+            "kitunebi", KitunebiBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).noCollision().noOcclusion().instabreak().lightLevel(s -> 15));
+    public static final DeferredBlock<HutonBlock> HUTON = BLOCKS.registerBlock(
+            "huton", HutonBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).sound(BlockSoundSets.WOOL).strength(0.5F, 300.0F).noOcclusion());
 
-    /** 囲炉裏 (旧 campfire) - 調理BlockEntity。BER描画。BEWLR用に専用BlockItem */
-    public static final RegistryObject<CampfireBlock> CAMPFIRE = registerCampfire();
+    public static final DeferredBlock<BroomBlock> BROOM_STRAIGHT = BLOCKS.registerBlock(
+            "broom_straight", BroomBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.SAND).sound(BlockSoundSets.SAND).strength(0.5F));
+    public static final DeferredBlock<BroomBlock> BROOM_CURVE = BLOCKS.registerBlock(
+            "broom_curve", BroomBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.SAND).sound(BlockSoundSets.SAND).strength(0.5F));
+    public static final DeferredBlock<KagaribiBlock> KAGARIBI = BLOCKS.registerBlock(
+            "kagaribi", KagaribiBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.FIRE).sound(BlockSoundSets.WOOD).strength(0.5F)
+                    .lightLevel(s -> 15).noOcclusion().noCollision()
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
+    public static final DeferredBlock<ShokudaiBlock> SHOKUDAI = BLOCKS.registerBlock(
+            "shokudai", ShokudaiBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).instabreak()
+                    .lightLevel(s -> 14).noOcclusion().noCollision()
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
+    public static final DeferredBlock<WallLanternBlock> WALL_LANTERN = BLOCKS.registerBlock(
+            "wall_lantern", WallLanternBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).sound(BlockSoundSets.LANTERN).strength(0.3F, 300.0F)
+                    .lightLevel(s -> 15).noOcclusion()
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
 
-    // ===== 第7弾: 引き戸 7種 (sakura-master準拠) =====
-    public static final RegistryObject<SlideDoorBlock> SHOJI = registerSlideDoor("shoji", false);
-    public static final RegistryObject<SlideDoorBlock> SHOJI_YOKOGUMI = registerSlideDoor("shoji_yokogumi", false);
-    public static final RegistryObject<SlideDoorBlock> SHOJI_TATEGUMI = registerSlideDoor("shoji_tategumi", false);
-    public static final RegistryObject<SlideDoorBlock> SHOJI_YUKIMI = registerSlideDoor("shoji_yukimi", true);
-    public static final RegistryObject<SlideDoorBlock> HUSUMA = registerSlideDoor("husuma", false);
-    public static final RegistryObject<SlideDoorBlock> GLASS_DOOR = registerSlideDoor("glassdoor", true);
-    public static final RegistryObject<SlideDoorBlock> GLASS_DOOR_GRID = registerSlideDoor("glassdoor_grid", true);
+    public static final List<DeferredBlock<IndLightBlock>> INDLIGHTS = registerIndLights();
 
-    public static final List<RegistryObject<SlideDoorBlock>> SLIDE_DOORS = List.of(
-            SHOJI, SHOJI_YOKOGUMI, SHOJI_TATEGUMI, SHOJI_YUKIMI, HUSUMA, GLASS_DOOR, GLASS_DOOR_GRID);
-
-    // ===== 布団 (旧 huton) =====
-    public static final RegistryObject<HutonBlock> HUTON = register("huton", HutonBlock::new);
-
-    // ===== 壁棚 (sakura-master WallShelf) =====
-    public static final RegistryObject<WallShelfBlock> WALL_SHELF = register("wall_shelf",
-            WallShelfBlock::new);
-
-    // ===== ミニチュア (箱庭) — 単一アイテム + NBT Size(4,8,12,16) =====
-    public static final RegistryObject<MiniatureBlock> MINIATURE = registerMiniature();
-
-    // ===== カットブロック — 単一ブロック + NBT CutState/YLevel/HLevel =====
-    public static final RegistryObject<CutBlock> CUT_BLOCK = registerCutBlock();
-
-    // ===== 竹鉢 (sakura BambooPot 移植) =====
-    public static final RegistryObject<BambooPotBlock> BAMBOO_POT = register("bamboo_pot",
-            BambooPotBlock::new);
-
-    // ===== 花壇 (プランターの1ブロック拡大版。上面pot_top・側面/底面dirt、色・向きなし) =====
-    // 入手はスコップ変換のみのためクリエタブには出さない (BlockItem自体は中クリック/asItem用に登録維持)
-    public static final RegistryObject<FlowerBedBlock> FLOWER_BED = registerNoCreative("flower_bed",
-            FlowerBedBlock::new);
-
-    // ===== 源泉・温泉水 =====
-    public static final RegistryObject<SpringBlock> SPRING_BLOCK = register("spring_block", SpringBlock::new);
-    public static final RegistryObject<SpringWaterBlock> SPRING_WATER = registerNoItem("spring_water",
-            () -> new SpringWaterBlock(() -> BambooMod.SPRING_WATER_SOURCE.get(),
-                    BlockBehaviour.Properties.copy(Blocks.WATER).noLootTable().noOcclusion()));
-
-    // ===== 風車・水車 (旧 EntityWindmill/EntityWaterwheel の Block+BE 移植。無機能装飾) =====
-
-    /** 風車 (通常)。textures/entity/windmill.png */
-    public static final RegistryObject<MillBlock> WINDMILL = register("windmill",
-            () -> new MillBlock(MillBlock.Type.WINDMILL));
-
-    /** 風車 (布張り)。textures/entity/windmill_cloth.png */
-    public static final RegistryObject<MillBlock> WINDMILL_CLOTH = register("windmill_cloth",
-            () -> new MillBlock(MillBlock.Type.WINDMILL_CLOTH));
-
-    /** 水車。水に浸かると回転。textures/entity/waterwheel.png */
-    public static final RegistryObject<MillBlock> WATERWHEEL = register("waterwheel",
-            () -> new MillBlock(MillBlock.Type.WATERWHEEL));
-
-    // ===== テスト用ブロックガチャポン (docs/port-spec-gacha.md。旧版由来なし) =====
-
-    /** ガチャポン本体 (フルBER)。コイン投入→ハンドル操作の分離式・GUIなし */
-    public static final RegistryObject<GachaBlock> GACHA = register("gacha", GachaBlock::new);
-
-    /** ガチャポン本体・青 (赤と同機能。BE・テーブル共用、BERテクスチャのみ青) */
-    public static final RegistryObject<GachaBlock> GACHA_BLUE =
-            register("gacha_blue", GachaBlock::new);
-
-    // ===== sakura無機能deco移植: 単独Block登録 21件 =====
-    // sakura_slab (sakura 32): PlayerFacingSlab相当だが今回は SlabBlock で SakuraPlank 流用
-    public static final RegistryObject<SlabBlock> SAKURA_SLAB = register("sakura_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_PINK).sound(SoundType.WOOD).strength(2.0F)));
-
-    // tatami_slab / tatami_tan_slab (sakura 81-83): TatamiBlock 流用 props + 向き付きSlab
-    public static final RegistryObject<TatamiSlabBlock> TATAMI_SLAB = register("tatami_slab",
-            () -> new TatamiSlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND).sound(SoundType.GRASS).strength(0.5F)));
-    public static final RegistryObject<TatamiSlabBlock> TATAMI_TAN_SLAB = register("tatami_tan_slab",
-            () -> new TatamiSlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.GRASS).strength(0.5F)));
-
-    // ===== 箒目 (旧 blobkbroom 直線/曲線の復刻。枯山水用。落下なし通常ブロック・砂音) =====
-    public static final RegistryObject<BroomBlock> BROOM_STRAIGHT = register("broom_straight",
-            () -> new BroomBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND).sound(SoundType.SAND).strength(0.5F)));
-    public static final RegistryObject<BroomBlock> BROOM_CURVE = register("broom_curve",
-            () -> new BroomBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND).sound(SoundType.SAND).strength(0.5F)));
-
-    // ===== 篝火 (旧 crossLamp.0 の復刻。無機能・光15・すり抜け・crossモデル) =====
-    public static final RegistryObject<KagaribiBlock> KAGARIBI = register("kagaribi",
-            () -> new KagaribiBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.FIRE).sound(SoundType.WOOD).strength(0.5F)
-                    .lightLevel(state -> 15).noOcclusion().noCollission()
-                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
-
-    // ===== 燭台 (旧 crossLamp.1 の復刻。松明準拠・光14・先端パーティクル) =====
-    public static final RegistryObject<ShokudaiBlock> SHOKUDAI = register("shokudai",
-            () -> new ShokudaiBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).sound(SoundType.WOOD).instabreak()
-                    .lightLevel(state -> 14).noOcclusion().noCollission()
-                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
-
-    // ===== 壁ランタン (新規。バニラランタンベース+壁設置可、フェンス式支柱は黒コン粉) =====
-    public static final RegistryObject<WallLanternBlock> WALL_LANTERN = register("wall_lantern",
-            WallLanternBlock::new);
-
-    // ===== ホタル瓶 (捕獲ホタル入り。12x14x12瓶+コルク、光9=桜の葉相当) =====
-    public static final RegistryObject<FireflyBottleBlock> FIREFLY_BOTTLE = registerFireflyBottle();
-
-    // straw 3件 (sakura 93): straw_block / slab / stairs - Decorate系流用 (新規straw)
-    public static final RegistryObject<Block> STRAW_BLOCK = register("straw_block",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_YELLOW).sound(SoundType.GRASS).strength(0.5F, 300F)));
-    public static final RegistryObject<SlabBlock> STRAW_SLAB = register("straw_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_YELLOW).sound(SoundType.GRASS).strength(0.5F, 300F)));
-    public static final RegistryObject<StairBlock> STRAW_STAIRS = register("straw_stairs",
-            () -> new StairBlock(STRAW_BLOCK.get().defaultBlockState(),
-                    BlockBehaviour.Properties.of()
-                            .mapColor(MapColor.COLOR_YELLOW).sound(SoundType.GRASS).strength(0.5F, 300F)));
-
-    // checkered 9件 (sakura 94-96): 市松 各cube+slab+stairs
-    public static final RegistryObject<Block> CHECKERED_OAK = register("checkered_oak",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(1.0F, 3.0F)));
-    public static final RegistryObject<SlabBlock> CHECKERED_OAK_SLAB = register("checkered_oak_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(1.0F, 3.0F)));
-    public static final RegistryObject<StairBlock> CHECKERED_OAK_STAIRS = register("checkered_oak_stairs",
-            () -> new StairBlock(CHECKERED_OAK.get().defaultBlockState(),
-                    BlockBehaviour.Properties.of()
-                            .mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(1.0F, 3.0F)));
-
-    public static final RegistryObject<Block> CHECKERED_BIRCH = register("checkered_birch",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND).sound(SoundType.WOOD).strength(1.0F, 3.0F)));
-    public static final RegistryObject<SlabBlock> CHECKERED_BIRCH_SLAB = register("checkered_birch_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND).sound(SoundType.WOOD).strength(1.0F, 3.0F)));
-    public static final RegistryObject<StairBlock> CHECKERED_BIRCH_STAIRS = register("checkered_birch_stairs",
-            () -> new StairBlock(CHECKERED_BIRCH.get().defaultBlockState(),
-                    BlockBehaviour.Properties.of()
-                            .mapColor(MapColor.SAND).sound(SoundType.WOOD).strength(1.0F, 3.0F)));
-
-    public static final RegistryObject<Block> CHECKERED_PINE = register("checkered_pine",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.WOOD).strength(1.0F, 3.0F)));
-    public static final RegistryObject<SlabBlock> CHECKERED_PINE_SLAB = register("checkered_pine_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.WOOD).strength(1.0F, 3.0F)));
-    public static final RegistryObject<StairBlock> CHECKERED_PINE_STAIRS = register("checkered_pine_stairs",
-            () -> new StairBlock(CHECKERED_PINE.get().defaultBlockState(),
-                    BlockBehaviour.Properties.of()
-                            .mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.WOOD).strength(1.0F, 3.0F)));
-
-    // blind 1件 (sakura 46): PaneBlock/cutout/collision空
-    public static final RegistryObject<BlindBlock> BLIND = register("blind", BlindBlock::new);
-
-    // noren 2件 (sakura 47-48): PaneBlock/cutout/doesNotBlockMovement
-    public static final RegistryObject<NorenBlock> NOREN_BLUE = register("noren_blue", NorenBlock::new);
-    public static final RegistryObject<NorenBlock> NOREN_PURPLE = register("noren_purple", NorenBlock::new);
-
-    // brick 3件 (sakura 51-53): cube + slab + stairs (v2: brick 3色にハーフ/階段追加)
-    public static final RegistryObject<Block> BRICK_ORANGE = register("brick_orange",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_ORANGE).sound(SoundType.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
-    public static final RegistryObject<SlabBlock> BRICK_ORANGE_SLAB = register("brick_orange_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_ORANGE).sound(SoundType.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
-    public static final RegistryObject<StairBlock> BRICK_ORANGE_STAIRS = register("brick_orange_stairs",
-            () -> new StairBlock(BRICK_ORANGE.get().defaultBlockState(),
-                    BlockBehaviour.Properties.of()
-                            .mapColor(MapColor.TERRACOTTA_ORANGE).sound(SoundType.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
-    public static final RegistryObject<Block> BRICK_WHITE = register("brick_white",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.QUARTZ).sound(SoundType.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
-    public static final RegistryObject<SlabBlock> BRICK_WHITE_SLAB = register("brick_white_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.QUARTZ).sound(SoundType.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
-    public static final RegistryObject<StairBlock> BRICK_WHITE_STAIRS = register("brick_white_stairs",
-            () -> new StairBlock(BRICK_WHITE.get().defaultBlockState(),
-                    BlockBehaviour.Properties.of()
-                            .mapColor(MapColor.QUARTZ).sound(SoundType.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
-    public static final RegistryObject<Block> BRICK_BROWN = register("brick_brown",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
-    public static final RegistryObject<SlabBlock> BRICK_BROWN_SLAB = register("brick_brown_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
-    public static final RegistryObject<StairBlock> BRICK_BROWN_STAIRS = register("brick_brown_stairs",
-            () -> new StairBlock(BRICK_BROWN.get().defaultBlockState(),
-                    BlockBehaviour.Properties.of()
-                            .mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
-
-    // ===== 葉カーペット 4種 (桜/ヒノキ/モミジ/イチョウ) — バニラカーペット同様 厚さ1/16 =====
-    public static final RegistryObject<LeafCarpetBlock> SAKURA_CARPET = register("sakura_carpet",
-            () -> new LeafCarpetBlock(MapColor.COLOR_PINK));
-    public static final RegistryObject<LeafCarpetBlock> HINOKI_CARPET = register("hinoki_carpet",
-            () -> new LeafCarpetBlock(MapColor.PLANT));
-    public static final RegistryObject<LeafCarpetBlock> MAPLE_CARPET = register("maple_carpet",
-            () -> new LeafCarpetBlock(MapColor.COLOR_RED));
-    public static final RegistryObject<LeafCarpetBlock> GINKGO_CARPET = register("ginkgo_carpet",
-            () -> new LeafCarpetBlock(MapColor.COLOR_YELLOW));
-
-    // ===== 彼岸鉱石 6種 (旧 HiganOre: maple/ginkgo/sakura + 深層岩変種) =====
-    // 3種ともダイヤ相当に統一: 要鉄ピッケル (needs_iron_tool タグ)、XP 3-7 (HiganOreBlock)。
-    // 生成は worldgen configured/placed (ore_<name>_{small,buried,large}) + biome_modifier/add_gem_ores。
-    /** 紅葉鉱石 (旧 maple_ore) */
-    public static final RegistryObject<HiganOreBlock> MAPLE_ORE = register("maple_ore",
-            () -> new HiganOreBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE)
-                    .strength(3.0F, 3.0F).requiresCorrectToolForDrops()));
-    /** 銀杏鉱石 (旧 ginkgo_ore) */
-    public static final RegistryObject<HiganOreBlock> GINKGO_ORE = register("ginkgo_ore",
-            () -> new HiganOreBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE)
-                    .strength(3.0F, 3.0F).requiresCorrectToolForDrops()));
-    /** 桜鉱石 (旧 sakura_ore) */
-    public static final RegistryObject<HiganOreBlock> SAKURA_ORE = register("sakura_ore",
-            () -> new HiganOreBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.STONE)
-                    .strength(3.0F, 3.0F).requiresCorrectToolForDrops()));
-    /** 深層紅葉鉱石 */
-    public static final RegistryObject<HiganOreBlock> DEEPSLATE_MAPLE_ORE = register("deepslate_maple_ore",
-            () -> new HiganOreBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.DEEPSLATE)
-                    .strength(4.5F, 3.0F).requiresCorrectToolForDrops()));
-    /** 深層銀杏鉱石 */
-    public static final RegistryObject<HiganOreBlock> DEEPSLATE_GINKGO_ORE = register("deepslate_ginkgo_ore",
-            () -> new HiganOreBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.DEEPSLATE)
-                    .strength(4.5F, 3.0F).requiresCorrectToolForDrops()));
-    /** 深層桜鉱石 */
-    public static final RegistryObject<HiganOreBlock> DEEPSLATE_SAKURA_ORE = register("deepslate_sakura_ore",
-            () -> new HiganOreBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.DEEPSLATE)
-                    .strength(4.5F, 3.0F).requiresCorrectToolForDrops()));
-
-    /** 魚捕り籠 (水没必須の罠。BE + GUI 付き。テクスチャ仮置き) */
-    public static final RegistryObject<FishTrapBlock> FISH_TRAP = register("fish_trap",
-            FishTrapBlock::new);
-
-    private static List<RegistryObject<Block>> registerIndLights() {
-        List<RegistryObject<Block>> result = new ArrayList<>();
+    private static List<DeferredBlock<IndLightBlock>> registerIndLights() {
+        List<DeferredBlock<IndLightBlock>> list = new ArrayList<>();
         for (IndLightBlock.DyeColor color : IndLightBlock.DyeColor.values()) {
-            String name = "indlight_" + color.name;
-            RegistryObject<IndLightBlock> block = BambooMod.BLOCKS.register(name,
-                    () -> new IndLightBlock(color));
-            BambooMod.ITEMS.register(name,
-                    () -> new BlockItem(block.get(), new Item.Properties()));
-            BambooItems.addCreative(block);
-            result.add((RegistryObject<Block>) (RegistryObject<?>) block);
+            list.add(BLOCKS.registerBlock(
+                    "indlight_" + color.name,
+                    p -> new IndLightBlock(color, p),
+                    () -> BlockBehaviour.Properties.of()
+                            .sound(BlockSoundSets.STONE)
+                            .strength(0.3F, 300.0F)
+                            .lightLevel(s -> 15)
+                            .noOcclusion()));
         }
-        return result;
+        return List.copyOf(list);
     }
 
-    /**
-     * 静的初期化順序の保証用ダミー。BambooMod コンストラクタから呼ばれる。
-     */
-    public static void init() {
-        // static フィールド初期化は本クラスがロードされた時点で完了している
-    }
+    // === Higan Ores ===
+    public static final DeferredBlock<HiganOreBlock> MAPLE_ORE = BLOCKS.registerBlock("maple_ore", HiganOreBlock::new, oreProps(false));
+    public static final DeferredBlock<HiganOreBlock> GINKGO_ORE = BLOCKS.registerBlock("ginkgo_ore", HiganOreBlock::new, oreProps(false));
+    public static final DeferredBlock<HiganOreBlock> SAKURA_ORE = BLOCKS.registerBlock("sakura_ore", HiganOreBlock::new, oreProps(false));
+    public static final DeferredBlock<HiganOreBlock> DEEPSLATE_MAPLE_ORE = BLOCKS.registerBlock("deepslate_maple_ore", HiganOreBlock::new, oreProps(true));
+    public static final DeferredBlock<HiganOreBlock> DEEPSLATE_GINKGO_ORE = BLOCKS.registerBlock("deepslate_ginkgo_ore", HiganOreBlock::new, oreProps(true));
+    public static final DeferredBlock<HiganOreBlock> DEEPSLATE_SAKURA_ORE = BLOCKS.registerBlock("deepslate_sakura_ore", HiganOreBlock::new, oreProps(true));
 
-    private static BlockBehaviour.Properties props(MapColor color, SoundType sound) {
-        return BlockBehaviour.Properties.of().mapColor(color).sound(sound);
-    }
+    // === Farming ===
+    public static final DeferredBlock<PaddyFieldBlock> PADDY_FIELD = BLOCKS.registerBlock(
+            "paddy_field", PaddyFieldBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).sound(BlockSoundSets.GRAVEL).strength(0.6F).randomTicks());
+    public static final DeferredBlock<RicePlantBlock> RICE_PLANT = BLOCKS.registerBlock("rice_plant", RicePlantBlock::new, BambooBlocks::cropProps);
+    public static final DeferredBlock<TomatoPlantBlock> TOMATO_PLANT = BLOCKS.registerBlock("tomato_plant", TomatoPlantBlock::new, BambooBlocks::cropProps);
+    public static final DeferredBlock<BeanPlantBlock> BEAN_PLANT = BLOCKS.registerBlock("bean_plant", BeanPlantBlock::new, BambooBlocks::cropProps);
 
-    /**
-     * 竹柵登録ヘルパー: ブロック + BlockItem を同名で登録。
-     * 登録名は Variant.regName (bamboo_pane / bamboo_pane2 / bamboo_pane3 / ranma)。
-     */
-    private static RegistryObject<BambooPaneBlock> registerPane(BambooPaneBlock.Variant variant) {
-        RegistryObject<BambooPaneBlock> block = BambooMod.BLOCKS.register(variant.regName,
-                () -> new BambooPaneBlock(variant));
-        BambooMod.ITEMS.register(variant.regName,
-                () -> new BlockItem(block.get(), new Item.Properties()));
-        BambooItems.addCreative(block);
-        return block;
-    }
+    // === Sliding Doors (incl. Q7-2 amado + Wave 1 yokogumi/tategumi) ===
+    public static final DeferredBlock<SlideDoorBlock> HUSUMA = BLOCKS.registerBlock("husuma", SlideDoorBlock::new, () -> slideDoorProps(false));
+    public static final DeferredBlock<SlideDoorBlock> SHOJI = BLOCKS.registerBlock("shoji", SlideDoorBlock::new, () -> slideDoorProps(false));
+    public static final DeferredBlock<SlideDoorBlock> SHOJI_YOKOGUMI = BLOCKS.registerBlock("shoji_yokogumi", SlideDoorBlock::new, () -> slideDoorProps(false));
+    public static final DeferredBlock<SlideDoorBlock> SHOJI_TATEGUMI = BLOCKS.registerBlock("shoji_tategumi", SlideDoorBlock::new, () -> slideDoorProps(false));
+    public static final DeferredBlock<SlideDoorBlock> GLASSDOOR = BLOCKS.registerBlock("glassdoor", SlideDoorBlock::new, () -> slideDoorProps(true));
+    public static final DeferredBlock<SlideDoorBlock> GLASSDOOR_GRID = BLOCKS.registerBlock("glassdoor_grid", SlideDoorBlock::new, () -> slideDoorProps(true));
+    public static final DeferredBlock<SlideDoorBlock> SHOJI_YUKIMI = BLOCKS.registerBlock("shoji_yukimi", SlideDoorBlock::new, () -> slideDoorProps(true));
+    public static final DeferredBlock<SlideDoorBlock> AMADO = BLOCKS.registerBlock("amado", SlideDoorBlock::new, () -> slideDoorProps(false));
 
-    /**
-     * 汎用登録ヘルパー: ブロック + 対応するBlockItem を同名で登録。
-     */
-    private static <B extends Block> RegistryObject<B> register(String name,
-            Supplier<? extends B> factory) {
-        RegistryObject<B> block = BambooMod.BLOCKS.register(name, factory);
-        BambooMod.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
-        BambooItems.addCreative(block);
-        return block;
-    }
+    // === BlockEntity Blocks ===
+    public static final DeferredBlock<JPChestBlock> JPCHEST = BLOCKS.registerBlock(
+            "jpchest", JPChestBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(3.0F, 10.0F));
+    public static final DeferredBlock<CampfireBlock> CAMPFIRE = BLOCKS.registerBlock(
+            "campfire", CampfireBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).sound(BlockSoundSets.WOOD).strength(1.0F, 300.0F).noOcclusion().lightLevel(s -> 13).pushReaction(PushReaction.IMMOVEABLE));
+    public static final DeferredBlock<MillBlock> WATERWHEEL = BLOCKS.registerBlock(
+            "waterwheel", p -> new MillBlock(MillBlock.Type.WATERWHEEL, p), () -> wood().noOcclusion());
+    public static final DeferredBlock<MillBlock> WINDMILL = BLOCKS.registerBlock(
+            "windmill", p -> new MillBlock(MillBlock.Type.WINDMILL, p), () -> wood().noOcclusion());
+    public static final DeferredBlock<MillBlock> WINDMILL_CLOTH = BLOCKS.registerBlock(
+            "windmill_cloth", p -> new MillBlock(MillBlock.Type.WINDMILL_CLOTH, p), () -> wood().noOcclusion());
 
-    /**
-     * BlockItem は登録するがクリエタブには出さない (入手経路が変換・生成のみのブロック用)。
-     */
-    private static <B extends Block> RegistryObject<B> registerNoCreative(String name,
-            Supplier<? extends B> factory) {
-        RegistryObject<B> block = BambooMod.BLOCKS.register(name, factory);
-        BambooMod.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
-        return block;
-    }
+    // === Wave 2: Interactive Utility & Decor BE Blocks ===
+    public static final DeferredBlock<MillStoneBlock> MILLSTONE = BLOCKS.registerBlock(
+            "millstone", MillStoneBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(BlockSoundSets.STONE).strength(1.0F, 300.0F).noOcclusion());
+    public static final DeferredBlock<BambooPotBlock> BAMBOO_POT = BLOCKS.registerBlock(
+            "bamboo_pot", BambooPotBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(0.5F).noOcclusion()
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
+    public static final DeferredBlock<FlowerBedBlock> FLOWER_BED = BLOCKS.registerBlock(
+            "flower_bed", FlowerBedBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).sound(BlockSoundSets.GRAVEL).strength(0.6F));
+    public static final DeferredBlock<WallShelfBlock> WALL_SHELF = BLOCKS.registerBlock(
+            "wall_shelf", WallShelfBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(1.5F).noOcclusion()
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
+    public static final DeferredBlock<FireflyBottleBlock> FIREFLY_BOTTLE = BLOCKS.registerBlock(
+            "firefly_bottle", FireflyBottleBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).sound(BlockSoundSets.GLASS).strength(0.3F)
+                    .lightLevel(s -> 9).noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
+    public static final DeferredBlock<FishTrapBlock> FISH_TRAP = BLOCKS.registerBlock(
+            "fish_trap", FishTrapBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).sound(BlockSoundSets.BAMBOO).strength(1.0F, 3.0F)
+                    .noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
+    public static final DeferredBlock<SpringBlock> SPRING_BLOCK = BLOCKS.registerBlock(
+            "spring_block", SpringBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(BlockSoundSets.STONE).strength(1.5F, 6.0F));
+    public static final DeferredBlock<SpringWaterBlock> SPRING_WATER = BLOCKS.registerBlock(
+            "spring_water", p -> new SpringWaterBlock(SpringFluids.SPRING_WATER_SOURCE.get(), p),
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noCollision().strength(100.0F).noLootTable().noOcclusion());
+    public static final DeferredBlock<MiniatureBlock> MINIATURE = BLOCKS.registerBlock(
+            "miniature", MiniatureBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(1.0F).noOcclusion());
+    public static final DeferredBlock<CutBlock> CUT_BLOCK = BLOCKS.registerBlock(
+            "cut_block", CutBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(1.0F).noOcclusion());
 
-    /** ホタル瓶の登録 (専用BlockItemを使用) */
-    private static RegistryObject<FireflyBottleBlock> registerFireflyBottle() {
-        RegistryObject<FireflyBottleBlock> block = BambooMod.BLOCKS.register("firefly_bottle",
-                () -> new FireflyBottleBlock(BlockBehaviour.Properties.of()
-                        .mapColor(MapColor.NONE).sound(SoundType.GLASS).strength(0.3F)
-                        .lightLevel(state -> 9).noOcclusion()
-                        .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
-        BambooMod.ITEMS.register("firefly_bottle",
-                () -> new FireflyBottleItem(block.get(), new Item.Properties()));
-        BambooItems.addCreative(block);
-        return block;
-    }
+    // === Wave 5: Gacha Machines ===
+    public static final DeferredBlock<GachaBlock> GACHA = BLOCKS.registerBlock(
+            "gacha", GachaBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).sound(BlockSoundSets.METAL).strength(2.0F, 6.0F).noOcclusion());
+    public static final DeferredBlock<GachaBlock> GACHA_BLUE = BLOCKS.registerBlock(
+            "gacha_blue", GachaBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).sound(BlockSoundSets.METAL).strength(2.0F, 6.0F).noOcclusion());
 
-    /** 囲炉裏の登録 (BEWLR用に専用BlockItemを使用) */
-    private static RegistryObject<CampfireBlock> registerCampfire() {
-        RegistryObject<CampfireBlock> block = BambooMod.BLOCKS.register("campfire", CampfireBlock::new);
-        BambooMod.ITEMS.register("campfire",
-                () -> new CampfireItem(block.get(), new Item.Properties()));
-        BambooItems.addCreative(block);
-        return block;
-    }
-
-    private static RegistryObject<SlideDoorBlock> registerSlideDoor(String name, boolean translucent) {
-        RegistryObject<SlideDoorBlock> block = BambooMod.BLOCKS.register(name,
-                () -> new SlideDoorBlock(SlideDoorBlock.createProp(translucent), translucent));
-        BambooMod.ITEMS.register(name,
-                () -> new DoubleHighBlockItem(block.get(), new Item.Properties()));
-        BambooItems.addCreative(block);
-        return block;
-    }
-
-    /** ミニチュア登録: 単一BlockItem + NBT違い4種をクリエタブへ */
-    private static RegistryObject<MiniatureBlock> registerMiniature() {
-        RegistryObject<MiniatureBlock> block = BambooMod.BLOCKS.register("miniature", MiniatureBlock::new);
-        BambooMod.ITEMS.register("miniature", () -> new MiniatureItem(block.get(), new Item.Properties()));
-        // クリエタブには Size 4,8,12,16 の4種を登録 (登録順=表示順)
-        for (int s : new int[]{4, 8, 12, 16}) {
-            final int size = s;
-            BambooItems.addCreativeStack(() -> {
-                ItemStack stack = new ItemStack(block.get());
-                stack.getOrCreateTag().putInt(MiniatureBlockEntity.TAG_SIZE, size);
-                // 空の場合は BlockEntityTag は不要
-                return stack;
-            });
-        }
-        return block;
-    }
-
-    /** カットブロック登録: 単一BlockItem(クリエタブ登録なし、ダミー透明) */
-    private static RegistryObject<CutBlock> registerCutBlock() {
-        RegistryObject<CutBlock> block = BambooMod.BLOCKS.register("cut_block", CutBlock::new);
-        BambooMod.ITEMS.register("cut_block", () -> new CutBlockItem(block.get(), new Item.Properties()));
-        // クリエタブ登録はしない（通常入手不能、レシピ生成のみ）
-        return block;
-    }
-
-    /**
-     * BlockItem 無しでブロックのみ登録 (作物等、種アイテムが別名で存在する場合用)。
-     */
-    private static <B extends Block> RegistryObject<B> registerNoItem(String name,
-            Supplier<? extends B> factory) {
-        return BambooMod.BLOCKS.register(name, factory);
+    private BambooBlocks() {
     }
 }

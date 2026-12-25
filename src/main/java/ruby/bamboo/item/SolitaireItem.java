@@ -1,34 +1,22 @@
 package ruby.bamboo.item;
 
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.PacketDistributor;
-import ruby.bamboo.network.BambooNetwork;
-import ruby.bamboo.network.SolitaireOpenPacket;
+import ruby.bamboo.client.BambooClientScreens;
 
-/**
- * ソリティア起動札 (テスト用)。
- * 右クリックでクロンダイク画面を開く。ゲーム状態はクライアント側のみで持つ。
- */
 public class SolitaireItem extends Item {
-
-    public SolitaireItem(Properties props) {
-        super(props);
+    public SolitaireItem(Item.Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide && player instanceof ServerPlayer sp) {
-            BambooNetwork.CHANNEL.send(
-                    PacketDistributor.PLAYER.with(() -> sp),
-                    new SolitaireOpenPacket());
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (level.isClientSide()) {
+            BambooClientScreens.openSolitaire();
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 }

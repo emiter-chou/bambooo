@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "bamboomod:block/yoroiita",
+    "top": "bamboomod:block/yoroiita",
+    "side": "bamboomod:block/yoroiita"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "bamboomod:sakura_slab",
+    "bamboomod:maple_slab",
+    "bamboomod:ginkgo_slab",
+    "bamboomod:hinoki_slab"
+  ]
+}

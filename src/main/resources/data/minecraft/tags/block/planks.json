@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "bamboomod:sakura_planks",
+    "bamboomod:maple_planks",
+    "bamboomod:ginkgo_planks",
+    "bamboomod:hinoki_planks"
+  ]
+}

@@ -1,28 +1,24 @@
 package ruby.bamboo.handler;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import ruby.bamboo.BambooMod;
 import ruby.bamboo.core.init.BambooBlocks;
 import ruby.bamboo.entity.FireflyEntity;
 
-/**
- * ホタルの瓶捕獲。ガラス瓶を持ってホタルに右クリックでホタル瓶化する。
- * (Item#interactLivingEntity は対象側の処理が優先されるためイベント側で処理)
- */
-@Mod.EventBusSubscriber(modid = BambooMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@EventBusSubscriber(modid = BambooMod.MOD_ID)
 public final class FireflyHandler {
-
     private FireflyHandler() {
     }
 
     @SubscribeEvent
-    public static void onCapture(PlayerInteractEvent.EntityInteract event) {
+    public static void onCaptureFirefly(PlayerInteractEvent.EntityInteract event) {
         if (event.getLevel().isClientSide()) {
             return;
         }
@@ -41,7 +37,7 @@ public final class FireflyHandler {
         }
         ItemStack bottle = new ItemStack(BambooBlocks.FIREFLY_BOTTLE.get());
         if (!player.getInventory().add(bottle)) {
-            player.drop(bottle, false);
+            Containers.dropItemStack(player.level(), player.getX(), player.getY(), player.getZ(), bottle);
         }
         firefly.discard();
         event.setCanceled(true);

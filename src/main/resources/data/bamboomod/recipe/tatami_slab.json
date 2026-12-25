@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "bamboomod:tatami"
+  },
+  "result": {
+    "id": "bamboomod:tatami_slab",
+    "count": 6
+  }
+}

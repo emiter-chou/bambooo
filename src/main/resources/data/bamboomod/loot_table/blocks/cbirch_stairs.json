@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bamboomod:cbirch_stairs"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bamboomod:blocks/cbirch_stairs"
+}

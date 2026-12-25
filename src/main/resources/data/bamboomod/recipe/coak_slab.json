@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "XXX"
+  ],
+  "key": {
+    "X": "bamboomod:coak"
+  },
+  "result": {
+    "id": "bamboomod:coak_slab",
+    "count": 6
+  }
+}

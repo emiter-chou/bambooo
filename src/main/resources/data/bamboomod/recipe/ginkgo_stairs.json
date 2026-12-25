@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": "bamboomod:ginkgo_planks"
+  },
+  "result": {
+    "id": "bamboomod:ginkgo_stairs",
+    "count": 4
+  }
+}

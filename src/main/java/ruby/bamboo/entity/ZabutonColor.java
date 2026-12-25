@@ -1,12 +1,5 @@
 package ruby.bamboo.entity;
 
-/**
- * 座布団の色 (旧 EntityZabuton.EnumZabutonColor の1.20.1移植)。
- * <p>
- * 旧版は damage値 0-15 の16色。1.20.1では damage値が無いため、
- * 色ごとに独立アイテム ({@code zabuton_<registryName>}) として登録する。
- * 旧HEX値はそのまま踏襲。CACAO は brown に読み替える。
- */
 public enum ZabutonColor {
     BLACK("black", 0x312935),
     RED("red", 0xA61920),
@@ -26,7 +19,6 @@ public enum ZabutonColor {
     WHITE("white", 0xFFFFFF);
 
     private final String registryName;
-    /** 描画・アイテムtint用 RGB (0xRRGGBB) */
     public final int rgb;
 
     ZabutonColor(String registryName, int rgb) {
@@ -34,14 +26,8 @@ public enum ZabutonColor {
         this.rgb = rgb;
     }
 
-    /** 登録名サフィックス ({@code zabuton_<suffix>}) */
     public String registryName() {
         return registryName;
-    }
-
-    /** 対応する羊毛のアイテムID (レシピ用) */
-    public String woolId() {
-        return "minecraft:" + registryName + "_wool";
     }
 
     public float redF() {

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "#minecraft:planks",
+    "minecraft:iron_ingot"
+  ],
+  "result": {
+    "id": "bamboomod:cut_block",
+    "count": 4
+  }
+}

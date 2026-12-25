@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "bamboomod:straw"
+  },
+  "result": {
+    "id": "bamboomod:straw_block",
+    "count": 4
+  }
+}

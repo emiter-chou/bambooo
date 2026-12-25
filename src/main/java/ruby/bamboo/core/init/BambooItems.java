@@ -1,18 +1,23 @@
 package ruby.bamboo.core.init;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemNameBlockItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Tiers;
-import net.minecraft.world.level.ItemLike;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import ruby.bamboo.BambooMod;
+import ruby.bamboo.block.IndLightBlock;
+import ruby.bamboo.capsule.CapsuleTier;
+import ruby.bamboo.entity.ZabutonColor;
 import ruby.bamboo.item.BambooBowItem;
 import ruby.bamboo.item.BambooFoodItem;
 import ruby.bamboo.item.BambooFoods;
-import ruby.bamboo.item.BambooItem;
 import ruby.bamboo.item.BambooRodItem;
+import ruby.bamboo.item.BlackjackItem;
+import ruby.bamboo.item.CapsuleBallItem;
 import ruby.bamboo.item.ClimbingClawItem;
 import ruby.bamboo.item.CommonKatana;
 import ruby.bamboo.item.DaifugoItem;
@@ -20,369 +25,314 @@ import ruby.bamboo.item.FirecrackerItem;
 import ruby.bamboo.item.FishingBaitItem;
 import ruby.bamboo.item.FoldingFan;
 import ruby.bamboo.item.FreeCellItem;
-import ruby.bamboo.item.GachaCoinItem;
 import ruby.bamboo.item.GachaCapsuleItem;
+import ruby.bamboo.item.GachaCoinItem;
 import ruby.bamboo.item.GardenSpadeItem;
 import ruby.bamboo.item.ItemMagnetItem;
 import ruby.bamboo.item.KakezikuItem;
 import ruby.bamboo.item.LureItem;
 import ruby.bamboo.item.MaidClothesItem;
+import ruby.bamboo.item.MonsterFigureItem;
 import ruby.bamboo.item.NinjaBraceletItem;
 import ruby.bamboo.item.PaddyFieldHoeItem;
-import ruby.bamboo.item.Rawrice;
 import ruby.bamboo.item.Sack;
 import ruby.bamboo.item.ShurikenItem;
 import ruby.bamboo.item.SkillBookItem;
 import ruby.bamboo.item.SolitaireItem;
 import ruby.bamboo.item.StatusBookItem;
-import ruby.bamboo.item.Straw;
-import ruby.bamboo.item.ZabutonItem;
-import ruby.bamboo.item.BlackjackItem;
-import ruby.bamboo.item.CapsuleBallItem;
-import ruby.bamboo.item.MonsterFigureItem;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Supplier;
-import ruby.bamboo.capsule.CapsuleTier;
 import ruby.bamboo.item.WaterWalkerItem;
 import ruby.bamboo.item.WishWandItem;
+import ruby.bamboo.item.ZabutonItem;
+import ruby.bamboo.skill.SkillType;
 import ruby.bamboo.item.arrow.BambooArrowItem;
 import ruby.bamboo.item.arrow.ExplodeArrowItem;
 import ruby.bamboo.item.arrow.LightArrowItem;
 import ruby.bamboo.item.arrow.TorchArrowItem;
-import ruby.bamboo.entity.ZabutonColor;
-import ruby.bamboo.skill.SkillType;
 
-/**
- * アイテム登録。旧 BambooData.@BambooItem + DataLoader の置き換え。
- * <p>
- * CREATIVE_ITEMS はクリエイティブタブの表示内容を制御する(追加順 = 表示順)。
- */
 public final class BambooItems {
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(BambooMod.MOD_ID);
 
-    /** クリエイティブタブに表示するアイテム (Supplierで遅延解決) */
-    public static final List<Supplier<ItemStack>> CREATIVE_ITEMS = new ArrayList<>();
-
-    /**
-     * BlockItem 等をクリエイティブタブの表示リストへ追加する。
-     * (BambooBlocks 側の登録から呼ばれる)
-     * <p>
-     * 注意: ForgeHooks は accept 時に count==1 を要求するため、
-     * 必ず {@code getDefaultInstance()} (count=1) を渡す。
-     */
-    public static void addCreative(Supplier<? extends ItemLike> item) {
-        CREATIVE_ITEMS.add(() -> item.get().asItem().getDefaultInstance());
+    private static DeferredItem<BlockItem> blockItem(DeferredBlock<?> block) {
+        return ITEMS.registerSimpleBlockItem(block);
     }
 
-    /** NBT付きItemStackを直接クリエタブへ追加 (ミニチュアのサイズ違い等) */
-    public static void addCreativeStack(Supplier<ItemStack> stack) {
-        CREATIVE_ITEMS.add(stack);
+    // === Building Blocks & Slabs (Stage 5 MVP) ===
+    public static final DeferredItem<BlockItem> PLASTER = blockItem(BambooBlocks.PLASTER);
+    public static final DeferredItem<BlockItem> NAMAKO = blockItem(BambooBlocks.NAMAKO);
+    public static final DeferredItem<BlockItem> CHECKERED_OAK = blockItem(BambooBlocks.CHECKERED_OAK);
+    public static final DeferredItem<BlockItem> CHECKERED_PINE = blockItem(BambooBlocks.CHECKERED_PINE);
+    public static final DeferredItem<BlockItem> CHECKERED_BIRCH = blockItem(BambooBlocks.CHECKERED_BIRCH);
+    public static final DeferredItem<BlockItem> KAWARA = blockItem(BambooBlocks.KAWARA);
+    public static final DeferredItem<BlockItem> KAYA = blockItem(BambooBlocks.KAYA);
+    public static final DeferredItem<BlockItem> SAKURA_PLANKS = blockItem(BambooBlocks.SAKURA_PLANKS);
+    public static final DeferredItem<BlockItem> YOROIITA = blockItem(BambooBlocks.YOROIITA);
+
+    public static final DeferredItem<BlockItem> PLASTER_SLAB = blockItem(BambooBlocks.PLASTER_SLAB);
+    public static final DeferredItem<BlockItem> NAMAKO_SLAB = blockItem(BambooBlocks.NAMAKO_SLAB);
+    public static final DeferredItem<BlockItem> CHECKERED_OAK_SLAB = blockItem(BambooBlocks.CHECKERED_OAK_SLAB);
+    public static final DeferredItem<BlockItem> CHECKERED_PINE_SLAB = blockItem(BambooBlocks.CHECKERED_PINE_SLAB);
+    public static final DeferredItem<BlockItem> CHECKERED_BIRCH_SLAB = blockItem(BambooBlocks.CHECKERED_BIRCH_SLAB);
+    public static final DeferredItem<BlockItem> KAWARA_SLAB = blockItem(BambooBlocks.KAWARA_SLAB);
+    public static final DeferredItem<BlockItem> KAYA_SLAB = blockItem(BambooBlocks.KAYA_SLAB);
+    public static final DeferredItem<BlockItem> SAKURA_SLAB = blockItem(BambooBlocks.SAKURA_SLAB);
+    public static final DeferredItem<BlockItem> YOROIITA_SLAB = blockItem(BambooBlocks.YOROIITA_SLAB);
+
+    public static final DeferredItem<BlockItem> KAYA_STAIRS = blockItem(BambooBlocks.KAYA_STAIRS);
+    public static final DeferredItem<BlockItem> DECO_CARPET = blockItem(BambooBlocks.DECO_CARPET);
+
+    // === Wave 1: Additional Deco Blocks, Slabs & Stairs ===
+    public static final DeferredItem<BlockItem> WARA = blockItem(BambooBlocks.WARA);
+    public static final DeferredItem<BlockItem> WARA_SLAB = blockItem(BambooBlocks.WARA_SLAB);
+    public static final DeferredItem<BlockItem> WARA_STAIRS = blockItem(BambooBlocks.WARA_STAIRS);
+    public static final DeferredItem<BlockItem> STRAW_BLOCK = blockItem(BambooBlocks.STRAW_BLOCK);
+    public static final DeferredItem<BlockItem> STRAW_SLAB = blockItem(BambooBlocks.STRAW_SLAB);
+    public static final DeferredItem<BlockItem> STRAW_STAIRS = blockItem(BambooBlocks.STRAW_STAIRS);
+    public static final DeferredItem<BlockItem> CBIRCH = blockItem(BambooBlocks.CBIRCH);
+    public static final DeferredItem<BlockItem> CBIRCH_SLAB = blockItem(BambooBlocks.CBIRCH_SLAB);
+    public static final DeferredItem<BlockItem> CBIRCH_STAIRS = blockItem(BambooBlocks.CBIRCH_STAIRS);
+    public static final DeferredItem<BlockItem> COAK = blockItem(BambooBlocks.COAK);
+    public static final DeferredItem<BlockItem> COAK_SLAB = blockItem(BambooBlocks.COAK_SLAB);
+    public static final DeferredItem<BlockItem> COAK_STAIRS = blockItem(BambooBlocks.COAK_STAIRS);
+    public static final DeferredItem<BlockItem> CPINE = blockItem(BambooBlocks.CPINE);
+    public static final DeferredItem<BlockItem> CPINE_SLAB = blockItem(BambooBlocks.CPINE_SLAB);
+    public static final DeferredItem<BlockItem> CPINE_STAIRS = blockItem(BambooBlocks.CPINE_STAIRS);
+    public static final DeferredItem<BlockItem> PLASTER_STAIRS = blockItem(BambooBlocks.PLASTER_STAIRS);
+    public static final DeferredItem<BlockItem> NAMAKO_STAIRS = blockItem(BambooBlocks.NAMAKO_STAIRS);
+    public static final DeferredItem<BlockItem> KAWARA_STAIRS = blockItem(BambooBlocks.KAWARA_STAIRS);
+    public static final DeferredItem<BlockItem> CHECKERED_OAK_STAIRS = blockItem(BambooBlocks.CHECKERED_OAK_STAIRS);
+    public static final DeferredItem<BlockItem> CHECKERED_BIRCH_STAIRS = blockItem(BambooBlocks.CHECKERED_BIRCH_STAIRS);
+    public static final DeferredItem<BlockItem> CHECKERED_PINE_STAIRS = blockItem(BambooBlocks.CHECKERED_PINE_STAIRS);
+    public static final DeferredItem<BlockItem> BRICK_ORANGE = blockItem(BambooBlocks.BRICK_ORANGE);
+    public static final DeferredItem<BlockItem> BRICK_ORANGE_SLAB = blockItem(BambooBlocks.BRICK_ORANGE_SLAB);
+    public static final DeferredItem<BlockItem> BRICK_ORANGE_STAIRS = blockItem(BambooBlocks.BRICK_ORANGE_STAIRS);
+    public static final DeferredItem<BlockItem> BRICK_WHITE = blockItem(BambooBlocks.BRICK_WHITE);
+    public static final DeferredItem<BlockItem> BRICK_WHITE_SLAB = blockItem(BambooBlocks.BRICK_WHITE_SLAB);
+    public static final DeferredItem<BlockItem> BRICK_WHITE_STAIRS = blockItem(BambooBlocks.BRICK_WHITE_STAIRS);
+    public static final DeferredItem<BlockItem> BRICK_BROWN = blockItem(BambooBlocks.BRICK_BROWN);
+    public static final DeferredItem<BlockItem> BRICK_BROWN_SLAB = blockItem(BambooBlocks.BRICK_BROWN_SLAB);
+    public static final DeferredItem<BlockItem> BRICK_BROWN_STAIRS = blockItem(BambooBlocks.BRICK_BROWN_STAIRS);
+
+    // === Sakura, Maple, Ginkgo, Hinoki & Bamboo ===
+    public static final DeferredItem<BlockItem> SAKURA_LOG = blockItem(BambooBlocks.SAKURA_LOG);
+    public static final DeferredItem<BlockItem> SAKURA_LEAVE = blockItem(BambooBlocks.SAKURA_LEAVE);
+    public static final DeferredItem<BlockItem> SAKURA_SAPLING = blockItem(BambooBlocks.SAKURA_SAPLING);
+    public static final DeferredItem<BlockItem> SAKURA_CARPET = blockItem(BambooBlocks.SAKURA_CARPET);
+
+    public static final DeferredItem<BlockItem> MAPLE_PLANKS = blockItem(BambooBlocks.MAPLE_PLANKS);
+    public static final DeferredItem<BlockItem> MAPLE_SLAB = blockItem(BambooBlocks.MAPLE_SLAB);
+    public static final DeferredItem<BlockItem> MAPLE_STAIRS = blockItem(BambooBlocks.MAPLE_STAIRS);
+    public static final DeferredItem<BlockItem> MAPLE_LOG = blockItem(BambooBlocks.MAPLE_LOG);
+    public static final DeferredItem<BlockItem> MAPLE_LEAVE = blockItem(BambooBlocks.MAPLE_LEAVE);
+    public static final DeferredItem<BlockItem> MAPLE_SAPLING = blockItem(BambooBlocks.MAPLE_SAPLING);
+    public static final DeferredItem<BlockItem> MAPLE_CARPET = blockItem(BambooBlocks.MAPLE_CARPET);
+
+    public static final DeferredItem<BlockItem> GINKGO_PLANKS = blockItem(BambooBlocks.GINKGO_PLANKS);
+    public static final DeferredItem<BlockItem> GINKGO_SLAB = blockItem(BambooBlocks.GINKGO_SLAB);
+    public static final DeferredItem<BlockItem> GINKGO_STAIRS = blockItem(BambooBlocks.GINKGO_STAIRS);
+    public static final DeferredItem<BlockItem> GINKGO_LOG = blockItem(BambooBlocks.GINKGO_LOG);
+    public static final DeferredItem<BlockItem> GINKGO_LEAVE = blockItem(BambooBlocks.GINKGO_LEAVE);
+    public static final DeferredItem<BlockItem> GINKGO_SAPLING = blockItem(BambooBlocks.GINKGO_SAPLING);
+    public static final DeferredItem<BlockItem> GINKGO_CARPET = blockItem(BambooBlocks.GINKGO_CARPET);
+
+    public static final DeferredItem<BlockItem> HINOKI_PLANKS = blockItem(BambooBlocks.HINOKI_PLANKS);
+    public static final DeferredItem<BlockItem> HINOKI_SLAB = blockItem(BambooBlocks.HINOKI_SLAB);
+    public static final DeferredItem<BlockItem> HINOKI_STAIRS = blockItem(BambooBlocks.HINOKI_STAIRS);
+    public static final DeferredItem<BlockItem> HINOKI_LOG = blockItem(BambooBlocks.HINOKI_LOG);
+    public static final DeferredItem<BlockItem> HINOKI_LEAVE = blockItem(BambooBlocks.HINOKI_LEAVE);
+    public static final DeferredItem<BlockItem> HINOKI_SAPLING = blockItem(BambooBlocks.HINOKI_SAPLING);
+    public static final DeferredItem<BlockItem> HINOKI_CARPET = blockItem(BambooBlocks.HINOKI_CARPET);
+
+    public static final DeferredItem<BlockItem> BAMBOO = blockItem(BambooBlocks.BAMBOO);
+    public static final DeferredItem<BlockItem> BAMBOO_SHOOT = blockItem(BambooBlocks.BAMBOO_SHOOT);
+
+    // === Tatami ===
+    public static final DeferredItem<BlockItem> TATAMI = blockItem(BambooBlocks.TATAMI);
+    public static final DeferredItem<BlockItem> TATAMI_NON_BORDER = blockItem(BambooBlocks.TATAMI_NON_BORDER);
+    public static final DeferredItem<BlockItem> TATAMI_TAN = blockItem(BambooBlocks.TATAMI_TAN);
+    public static final DeferredItem<BlockItem> TATAMI_TAN_NON_BORDER = blockItem(BambooBlocks.TATAMI_TAN_NON_BORDER);
+    public static final DeferredItem<BlockItem> TATAMI_SLAB = blockItem(BambooBlocks.TATAMI_SLAB);
+    public static final DeferredItem<BlockItem> TATAMI_TAN_SLAB = blockItem(BambooBlocks.TATAMI_TAN_SLAB);
+
+    // === Panes, Blind & Noren ===
+    public static final DeferredItem<BlockItem> BAMBOO_PANE = blockItem(BambooBlocks.BAMBOO_PANE);
+    public static final DeferredItem<BlockItem> BAMBOO_PANE2 = blockItem(BambooBlocks.BAMBOO_PANE2);
+    public static final DeferredItem<BlockItem> BAMBOO_PANE3 = blockItem(BambooBlocks.BAMBOO_PANE3);
+    public static final DeferredItem<BlockItem> RANMA = blockItem(BambooBlocks.RANMA);
+    public static final DeferredItem<BlockItem> BLIND = blockItem(BambooBlocks.BLIND);
+    public static final DeferredItem<BlockItem> NOREN_BLUE = blockItem(BambooBlocks.NOREN_BLUE);
+    public static final DeferredItem<BlockItem> NOREN_PURPLE = blockItem(BambooBlocks.NOREN_PURPLE);
+
+    // === Lighting, Garden Deco & Furniture ===
+    public static final DeferredItem<BlockItem> ANDON = blockItem(BambooBlocks.ANDON);
+    public static final DeferredItem<BlockItem> KITUNEBI = blockItem(BambooBlocks.KITUNEBI);
+    public static final DeferredItem<BlockItem> HUTON = blockItem(BambooBlocks.HUTON);
+    public static final DeferredItem<BlockItem> BROOM_STRAIGHT = blockItem(BambooBlocks.BROOM_STRAIGHT);
+    public static final DeferredItem<BlockItem> BROOM_CURVE = blockItem(BambooBlocks.BROOM_CURVE);
+    public static final DeferredItem<BlockItem> KAGARIBI = blockItem(BambooBlocks.KAGARIBI);
+    public static final DeferredItem<BlockItem> SHOKUDAI = blockItem(BambooBlocks.SHOKUDAI);
+    public static final DeferredItem<BlockItem> WALL_LANTERN = blockItem(BambooBlocks.WALL_LANTERN);
+
+    public static final List<DeferredItem<BlockItem>> INDLIGHTS = registerIndLightItems();
+
+    private static List<DeferredItem<BlockItem>> registerIndLightItems() {
+        List<DeferredItem<BlockItem>> list = new ArrayList<>();
+        for (DeferredBlock<IndLightBlock> block : BambooBlocks.INDLIGHTS) {
+            list.add(blockItem(block));
+        }
+        return List.copyOf(list);
     }
 
-    // ===== 素材アイテム =====
+    // === Higan Ores ===
+    public static final DeferredItem<BlockItem> MAPLE_ORE = blockItem(BambooBlocks.MAPLE_ORE);
+    public static final DeferredItem<BlockItem> GINKGO_ORE = blockItem(BambooBlocks.GINKGO_ORE);
+    public static final DeferredItem<BlockItem> SAKURA_ORE = blockItem(BambooBlocks.SAKURA_ORE);
+    public static final DeferredItem<BlockItem> DEEPSLATE_MAPLE_ORE = blockItem(BambooBlocks.DEEPSLATE_MAPLE_ORE);
+    public static final DeferredItem<BlockItem> DEEPSLATE_GINKGO_ORE = blockItem(BambooBlocks.DEEPSLATE_GINKGO_ORE);
+    public static final DeferredItem<BlockItem> DEEPSLATE_SAKURA_ORE = blockItem(BambooBlocks.DEEPSLATE_SAKURA_ORE);
 
-    /** 竹 (ワールド上の竹ブロックを壊すと落ちる。無機能・植えられない素材アイテム) */
-    public static final RegistryObject<BambooItem> BAMBOO = register("bamboo", () -> new BambooItem(new Item.Properties()));
+    // === Farming ===
+    public static final DeferredItem<BlockItem> PADDY_FIELD = blockItem(BambooBlocks.PADDY_FIELD);
 
-    /** ワラ */
-    public static final RegistryObject<Straw> STRAW = register("straw", () -> new Straw(new Item.Properties()));
+    // === Sliding Doors ===
+    public static final DeferredItem<BlockItem> HUSUMA = blockItem(BambooBlocks.HUSUMA);
+    public static final DeferredItem<BlockItem> SHOJI = blockItem(BambooBlocks.SHOJI);
+    public static final DeferredItem<BlockItem> SHOJI_YOKOGUMI = blockItem(BambooBlocks.SHOJI_YOKOGUMI);
+    public static final DeferredItem<BlockItem> SHOJI_TATEGUMI = blockItem(BambooBlocks.SHOJI_TATEGUMI);
+    public static final DeferredItem<BlockItem> GLASSDOOR = blockItem(BambooBlocks.GLASSDOOR);
+    public static final DeferredItem<BlockItem> GLASSDOOR_GRID = blockItem(BambooBlocks.GLASSDOOR_GRID);
+    public static final DeferredItem<BlockItem> SHOJI_YUKIMI = blockItem(BambooBlocks.SHOJI_YUKIMI);
+    public static final DeferredItem<BlockItem> AMADO = blockItem(BambooBlocks.AMADO);
 
-    /** 生米 */
-    public static final RegistryObject<Rawrice> RAW_RICE = register("rawrice", () -> new Rawrice(new Item.Properties()));
+    // === BlockEntity Blocks ===
+    public static final DeferredItem<BlockItem> JPCHEST = blockItem(BambooBlocks.JPCHEST);
+    public static final DeferredItem<BlockItem> CAMPFIRE = blockItem(BambooBlocks.CAMPFIRE);
+    public static final DeferredItem<BlockItem> WATERWHEEL = blockItem(BambooBlocks.WATERWHEEL);
+    public static final DeferredItem<BlockItem> WINDMILL = blockItem(BambooBlocks.WINDMILL);
+    public static final DeferredItem<BlockItem> WINDMILL_CLOTH = blockItem(BambooBlocks.WINDMILL_CLOTH);
 
-    /** 稲の種 (旧 RiceSeed / rice_seed → riceseed) */
-    public static final RegistryObject<ItemNameBlockItem> RICE_SEED = register("riceseed",
-            () -> new ItemNameBlockItem(BambooBlocks.RICE_PLANT.get(), new Item.Properties()));
+    // === Wave 2: Interactive Utility & Decor BE Items ===
+    public static final DeferredItem<BlockItem> MILLSTONE = blockItem(BambooBlocks.MILLSTONE);
+    public static final DeferredItem<BlockItem> BAMBOO_POT = blockItem(BambooBlocks.BAMBOO_POT);
+    public static final DeferredItem<BlockItem> FLOWER_BED = blockItem(BambooBlocks.FLOWER_BED);
+    public static final DeferredItem<BlockItem> WALL_SHELF = blockItem(BambooBlocks.WALL_SHELF);
+    public static final DeferredItem<BlockItem> FIREFLY_BOTTLE = blockItem(BambooBlocks.FIREFLY_BOTTLE);
+    public static final DeferredItem<BlockItem> FISH_TRAP = blockItem(BambooBlocks.FISH_TRAP);
+    public static final DeferredItem<BlockItem> SPRING_BLOCK = blockItem(BambooBlocks.SPRING_BLOCK);
+    public static final DeferredItem<BlockItem> MINIATURE = blockItem(BambooBlocks.MINIATURE);
+    public static final DeferredItem<BlockItem> CUT_BLOCK = blockItem(BambooBlocks.CUT_BLOCK);
+    public static final DeferredItem<GardenSpadeItem> GARDEN_SPADE = ITEMS.registerItem("garden_spade", GardenSpadeItem::new);
 
-    /** トマト (旧 itemtomato。種兼用食料、ニンジン相当) */
-    public static final RegistryObject<ItemNameBlockItem> TOMATO = register("tomato",
-            () -> new ItemNameBlockItem(BambooBlocks.TOMATO_PLANT.get(),
-                    new Item.Properties().food(new FoodProperties.Builder()
-                            .nutrition(3).saturationMod(0.6f).build())));
+    // === Wave 3: Weapons, Tools, Projectiles, Zabutons & Accessories ===
+    public static final DeferredItem<FoldingFan> FOLDING_FAN = ITEMS.registerItem("foldingfan", FoldingFan::new);
+    public static final DeferredItem<Sack> SACK = ITEMS.registerItem("sack", Sack::new);
+    public static final DeferredItem<CommonKatana> COMMON_KATANA = ITEMS.registerItem("commonkatana", CommonKatana::new);
+    public static final DeferredItem<ShurikenItem> SHURIKEN_STONE = ITEMS.registerItem("shuriken_stone", p -> new ShurikenItem(p.stacksTo(64), 2.0F));
+    public static final DeferredItem<ShurikenItem> SHURIKEN_IRON = ITEMS.registerItem("shuriken_iron", p -> new ShurikenItem(p.stacksTo(64), 3.5F));
+    public static final DeferredItem<ShurikenItem> SHURIKEN_DIAMOND = ITEMS.registerItem("shuriken_diamond", p -> new ShurikenItem(p.stacksTo(64), 5.0F));
+    public static final DeferredItem<NinjaBraceletItem> NINJA_BRACELET = ITEMS.registerItem("ninja_bracelet", NinjaBraceletItem::new);
 
-    /** 豆 (旧 itembean。種兼用食料) */
-    public static final RegistryObject<ItemNameBlockItem> BEAN = register("bean",
-            () -> new ItemNameBlockItem(BambooBlocks.BEAN_PLANT.get(),
-                    new Item.Properties().food(new FoodProperties.Builder()
-                            .nutrition(2).saturationMod(0.4f).build())));
+    public static final DeferredItem<BambooBowItem> BAMBOO_BOW = ITEMS.registerItem("bamboobow", BambooBowItem::new);
+    public static final DeferredItem<BambooArrowItem> BAMBOO_ARROW = ITEMS.registerItem("bambooarrow", BambooArrowItem::new);
+    public static final DeferredItem<TorchArrowItem> TORCH_ARROW = ITEMS.registerItem("torcharrow", TorchArrowItem::new);
+    public static final DeferredItem<LightArrowItem> LIGHT_ARROW = ITEMS.registerItem("lightarrow", LightArrowItem::new);
+    public static final DeferredItem<ExplodeArrowItem> EXPLODE_ARROW = ITEMS.registerItem("explodearrow", ExplodeArrowItem::new);
 
-    /** 小麦粉 (旧 bambooflour。石臼で小麦→小麦粉。非食用の中間素材) */
-    public static final RegistryObject<Item> FLOUR = register("flour",
-            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_S = ITEMS.registerItem("firecracker_s", p -> new FirecrackerItem(FirecrackerItem.Type.S, p));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_M = ITEMS.registerItem("firecracker_m", p -> new FirecrackerItem(FirecrackerItem.Type.M, p));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_L = ITEMS.registerItem("firecracker_l", p -> new FirecrackerItem(FirecrackerItem.Type.L, p));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_M_STICKY = ITEMS.registerItem("firecracker_m_sticky", p -> new FirecrackerItem(FirecrackerItem.Type.M_STICKY, p));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_L_STICKY = ITEMS.registerItem("firecracker_l_sticky", p -> new FirecrackerItem(FirecrackerItem.Type.L_STICKY, p));
 
-    /** 生地 (旧 bamboodough。小麦粉+水バケツ。非食用の中間素材、ピザ用) */
-    public static final RegistryObject<Item> DOUGH = register("dough",
-            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<ItemMagnetItem> ITEM_MAGNET = ITEMS.registerItem("item_magnet", ItemMagnetItem::new);
+    public static final DeferredItem<ClimbingClawItem> CLIMBING_CLAW = ITEMS.registerItem("climbing_claw", ClimbingClawItem::new);
+    public static final DeferredItem<WaterWalkerItem> WATER_WALKER = ITEMS.registerItem("water_walker", WaterWalkerItem::new);
+    public static final DeferredItem<MaidClothesItem> MAID_CLOTHES = ITEMS.registerItem("maid_clothes", MaidClothesItem::new);
 
-    /** 海藻 (旧 foodSeaweed。釣りのハズレ枠で入手する非食用素材) */
-    public static final RegistryObject<Item> SEAWEED = register("seaweed",
-            () -> new Item(new Item.Properties()));
+    public static final List<DeferredItem<ZabutonItem>> ZABUTONS = registerZabutons();
 
-    // ===== 宝石 3種 (旧 sakura_gem/ginkgo_gem + maple_ingot→改名。jem は gem の typo のため 2026-09-23 に戻し) =====
-    // 旧 1.16.5 (sakura) では maple のみ ingot (製錬式) だったが、1.20.1 では
-    // 3種とも gem 直ドロップ (幸運対応、製錬不要) に統一。用途は今後の刀・腕輪等の材料用。
-
-    /** 紅葉宝石 (旧 maple_ingot から改名) */
-    public static final RegistryObject<Item> MAPLE_GEM = register("maple_gem",
-            () -> new Item(new Item.Properties()));
-    /** 銀杏宝石 (旧 ginkgo_gem から改名) */
-    public static final RegistryObject<Item> GINKGO_GEM = register("ginkgo_gem",
-            () -> new Item(new Item.Properties()));
-    /** 桜宝石 (旧 sakura_gem から改名) */
-    public static final RegistryObject<Item> SAKURA_GEM = register("sakura_gem",
-            () -> new Item(new Item.Properties()));
-
-    /** バンブーエキス (竹9→1を囲炉裏で精製。遊び人Lv5取引の目玉用。テクスチャ仮置き) */
-    public static final RegistryObject<Item> BAMBOO_EXTRACT = register("bamboo_extract",
-            () -> new Item(new Item.Properties()));
-
-    /** 扇子 (旧 FoldingFan。耐久100、風で葉破壊) */
-    public static final RegistryObject<FoldingFan> FOLDING_FAN = register("foldingfan",
-            () -> new FoldingFan(new Item.Properties().durability(100)));
-
-    /** 袋 (旧 Sack。BlockItem 収容アイテム) */
-    public static final RegistryObject<Sack> SACK = register("sack",
-            () -> new Sack(new Item.Properties()));
-
-    /** 刀 (旧 CommonKatana。鈎縄統合版。耐久無し) */
-    public static final RegistryObject<CommonKatana> COMMON_KATANA = register("commonkatana",
-            () -> new CommonKatana(Tiers.IRON,
-                    new Item.Properties()));
-
-    // ===== 手裏剣 (旧 Shuriken, stone/iron/diamond) =====
-
-    /** 石手裏剣 */
-    public static final RegistryObject<ShurikenItem> SHURIKEN_STONE = register("shuriken_stone",
-            () -> new ShurikenItem(Tiers.STONE, new Item.Properties().stacksTo(64), 2.0F));
-    /** 鉄手裏剣 */
-    public static final RegistryObject<ShurikenItem> SHURIKEN_IRON = register("shuriken_iron",
-            () -> new ShurikenItem(Tiers.IRON, new Item.Properties().stacksTo(64), 3.5F));
-    /** ダイヤ手裏剣 */
-    public static final RegistryObject<ShurikenItem> SHURIKEN_DIAMOND = register("shuriken_diamond",
-            () -> new ShurikenItem(Tiers.DIAMOND, new Item.Properties().stacksTo(64), 5.0F));
-
-    /** 手裏剣腕輪 (旧 NinjaBracelet。耐久384、即射+クール20tick) */
-    public static final RegistryObject<NinjaBraceletItem> NINJA_BRACELET = register("ninja_bracelet",
-            () -> new NinjaBraceletItem(new Item.Properties().durability(384)));
-
-    // ===== 座布団・掛け軸 (旧 zabuton/kakeziku) =====
-
-    /**
-     * 座布団 16色 (旧 Zabuton meta0-15 → 独立アイテム化)。
-     * リスト順 = ZabutonColor 順 (BLACK..WHITE、旧 damage 順踏襲)。
-     */
-    public static final List<RegistryObject<ZabutonItem>> ZABUTONS = createZabutons();
-
-    private static List<RegistryObject<ZabutonItem>> createZabutons() {
-        List<RegistryObject<ZabutonItem>> list = new ArrayList<>();
+    private static List<DeferredItem<ZabutonItem>> registerZabutons() {
+        List<DeferredItem<ZabutonItem>> list = new ArrayList<>();
         for (ZabutonColor color : ZabutonColor.values()) {
-            RegistryObject<ZabutonItem> ro = register("zabuton_" + color.registryName(),
-                    () -> new ZabutonItem(color, new Item.Properties()));
-            list.add(ro);
+            list.add(ITEMS.registerItem("zabuton_" + color.registryName(), p -> new ZabutonItem(color, p)));
         }
         return List.copyOf(list);
     }
 
-    /** 掛け軸 (旧 kakeziku。壁掛け Entity、24柄ランダム) */
-    public static final RegistryObject<KakezikuItem> KAKEZIKU = register("kakeziku",
-            () -> new KakezikuItem(new Item.Properties()));
+    // === Entities ===
+    public static final DeferredItem<KakezikuItem> KAKEZIKU = ITEMS.registerItem("kakeziku", KakezikuItem::new);
 
-    // ===== かんしゃく玉 (旧 ItemFirecracker meta0-2 → 独立アイテム化 + sticky追加) =====
+    // === Wave 1: Materials, Gems, Seeds & PaddyFieldHoe ===
+    public static final DeferredItem<Item> STRAW = ITEMS.registerItem("straw", Item::new);
+    public static final DeferredItem<Item> RAW_RICE = ITEMS.registerItem("rawrice", Item::new);
+    public static final DeferredItem<Item> FLOUR = ITEMS.registerItem("flour", Item::new);
+    public static final DeferredItem<Item> DOUGH = ITEMS.registerItem("dough", Item::new);
+    public static final DeferredItem<Item> SEAWEED = ITEMS.registerItem("seaweed", Item::new);
+    public static final DeferredItem<Item> MAPLE_GEM = ITEMS.registerItem("maple_gem", Item::new);
+    public static final DeferredItem<Item> GINKGO_GEM = ITEMS.registerItem("ginkgo_gem", Item::new);
+    public static final DeferredItem<Item> SAKURA_GEM = ITEMS.registerItem("sakura_gem", Item::new);
+    public static final DeferredItem<Item> BAMBOO_EXTRACT = ITEMS.registerItem("bamboo_extract", Item::new);
 
-    /** かんしゃく玉(小)。導火線20tick、ブロック破壊なし */
-    public static final RegistryObject<FirecrackerItem> FIRECRACKER_S = register("firecracker_s",
-            () -> new FirecrackerItem(FirecrackerItem.Type.S, new Item.Properties()));
-    /** かんしゃく玉(中)。導火線60tick、TNT相当 */
-    public static final RegistryObject<FirecrackerItem> FIRECRACKER_M = register("firecracker_m",
-            () -> new FirecrackerItem(FirecrackerItem.Type.M, new Item.Properties()));
-    /** かんしゃく玉(大)。導火線60tick、耐爆性無視 */
-    public static final RegistryObject<FirecrackerItem> FIRECRACKER_L = register("firecracker_l",
-            () -> new FirecrackerItem(FirecrackerItem.Type.L, new Item.Properties()));
-    /** 粘着かんしゃく玉(中)。Mに固着追加 (テクスチャ仮) */
-    public static final RegistryObject<FirecrackerItem> FIRECRACKER_M_STICKY = register("firecracker_m_sticky",
-            () -> new FirecrackerItem(FirecrackerItem.Type.M_STICKY, new Item.Properties()));
-    /** 粘着かんしゃく玉(大)。Lに固着追加 (テクスチャ仮) */
-    public static final RegistryObject<FirecrackerItem> FIRECRACKER_L_STICKY = register("firecracker_l_sticky",
-            () -> new FirecrackerItem(FirecrackerItem.Type.L_STICKY, new Item.Properties()));
+    public static final DeferredItem<BlockItem> RICE_SEED = ITEMS.registerItem(
+            "riceseed", props -> new BlockItem(BambooBlocks.RICE_PLANT.get(), props));
+    public static final DeferredItem<BlockItem> TOMATO = ITEMS.registerItem(
+            "tomato", props -> new BlockItem(BambooBlocks.TOMATO_PLANT.get(),
+                    props.food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.6F).build())));
+    public static final DeferredItem<BlockItem> BEAN = ITEMS.registerItem(
+            "bean", props -> new BlockItem(BambooBlocks.BEAN_PLANT.get(),
+                    props.food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.4F).build())));
 
-    /** 田んぼクワ (sakura PaddyFieldHoe。DIAMOND相当、maxStack 1) */
-    public static final RegistryObject<PaddyFieldHoeItem> PADDY_FIELD_HOE = register("paddy_field_hoe",
-            () -> new PaddyFieldHoeItem(new Item.Properties()));
+    public static final DeferredItem<PaddyFieldHoeItem> PADDY_FIELD_HOE = ITEMS.registerItem("paddy_field_hoe", PaddyFieldHoeItem::new);
 
-    /** 花壇用スコップ (土・草ブロックを花壇へ変換。IRON相当) */
-    public static final RegistryObject<GardenSpadeItem> GARDEN_SPADE = register("garden_spade",
-            () -> new GardenSpadeItem(new Item.Properties()));
+    // === Wave 1: 43 Bamboo Foods ===
+    public static final List<DeferredItem<BambooFoodItem>> BAMBOO_FOODS = registerBambooFoods();
 
-    // ===== アクセサリ (インベントリ所持で発動。レシピ無し) =====
-
-    /** 磁石 (sakura ItemMagnet。周囲のアイテム・経験値を自動回収) */
-    public static final RegistryObject<ItemMagnetItem> ITEM_MAGNET = register("item_magnet",
-            () -> new ItemMagnetItem(new Item.Properties().stacksTo(1)));
-
-    /** 鉤爪 (sakura ClimbingClaw。任意の壁を足場相当で登攀) */
-    public static final RegistryObject<ClimbingClawItem> CLIMBING_CLAW = register("climbing_claw",
-            () -> new ClimbingClawItem(new Item.Properties().stacksTo(1)));
-
-    /** ウォーターウォーカー (sakura WaterWalker。登録名の typo water_warker を修正。水上歩行) */
-    public static final RegistryObject<WaterWalkerItem> WATER_WALKER = register("water_walker",
-            () -> new WaterWalkerItem(new Item.Properties().stacksTo(1)));
-
-    /** 願いワンド (デバッグ用。右クリックで願い発動、耐久1) */
-    public static final RegistryObject<WishWandItem> WISH_WAND = register("wish_wand",
-            () -> new WishWandItem(new Item.Properties().durability(1)));
-
-    // ===== 釣り (Stardew Valley風) =====
-
-    /** 竹竿 */
-    public static final RegistryObject<BambooRodItem> BAMBOO_ROD = register("bamboo_rod",
-            () -> new BambooRodItem(new Item.Properties().durability(64)));
-
-    /** 釣りエサ (消耗品, バイトパワー6) */
-    public static final RegistryObject<FishingBaitItem> FISHING_BAIT = register("fishing_bait",
-            () -> new FishingBaitItem(new Item.Properties()));
-
-    /** ルアー (木製, バイトパワー2, 耐久32) */
-    public static final RegistryObject<LureItem> LURE_WOOD = register("lure_wood",
-            () -> new LureItem(new Item.Properties().durability(32), 2));
-
-    /** ルアー (鉄製, バイトパワー4, 耐久64) */
-    public static final RegistryObject<LureItem> LURE_IRON = register("lure_iron",
-            () -> new LureItem(new Item.Properties().durability(64), 4));
-
-    /** ルアー (ダイヤ製, バイトパワー6, 耐久128) */
-    public static final RegistryObject<LureItem> LURE_DIAMOND = register("lure_diamond",
-            () -> new LureItem(new Item.Properties().durability(128), 6));
-
-    // ===== 弓矢 (旧 BambooBow + arrow 6種の 1.20.1 移植。アンチ矢はオミット) =====
-
-    /** 竹弓 (旧 BambooBow)。耐久400 */
-    public static final RegistryObject<BambooBowItem> BAMBOO_BOW = register("bamboobow",
-            () -> new BambooBowItem(new Item.Properties().durability(400)));
-
-    /** 竹矢 (旧 BambooArrow。連射あり) */
-    public static final RegistryObject<BambooArrowItem> BAMBOO_ARROW = register("bambooarrow",
-            () -> new BambooArrowItem(new Item.Properties()));
-
-    /** 松明矢 (旧 TorchArrow) */
-    public static final RegistryObject<TorchArrowItem> TORCH_ARROW = register("torcharrow",
-            () -> new TorchArrowItem(new Item.Properties()));
-
-    /** 軽量矢 (旧 LightArrow) */
-    public static final RegistryObject<LightArrowItem> LIGHT_ARROW = register("lightarrow",
-            () -> new LightArrowItem(new Item.Properties()));
-
-    /** 爆発矢 (旧 ExplodeArrow) */
-    public static final RegistryObject<ExplodeArrowItem> EXPLODE_ARROW = register("explodearrow",
-            () -> new ExplodeArrowItem(new Item.Properties()));
-
-    // ===== 食料 43種 (旧 BambooFood meta0-42 → 独立アイテム化) =====
-    // バランス補正は BambooFoods enum 側で適用済み (docs/port-spec-bamboofood.md §3.3)
-    // クリエイティブ末尾配置のため、素材アイテムの後に登録する
-    public static final List<RegistryObject<BambooFoodItem>> BAMBOO_FOODS = createBambooFoods();
-
-    private static List<RegistryObject<BambooFoodItem>> createBambooFoods() {
-        List<RegistryObject<BambooFoodItem>> list = new ArrayList<>();
+    private static List<DeferredItem<BambooFoodItem>> registerBambooFoods() {
+        List<DeferredItem<BambooFoodItem>> list = new ArrayList<>();
         for (BambooFoods food : BambooFoods.values()) {
-            RegistryObject<BambooFoodItem> ro = register(food.registryName(),
-                    () -> new BambooFoodItem(new Item.Properties().food(food.foodProperties())));
-            list.add(ro);
+            list.add(ITEMS.registerItem(food.registryName(),
+                    props -> new BambooFoodItem(props.food(food.foodProperties()))));
         }
         return List.copyOf(list);
     }
 
-    // ===== スキル本 13種 + ステータス本 (feat-skill) =====
+    // === Wave 5: Gacha, Fishing, Wish, Capsule & Figure ===
+    public static final DeferredItem<BlockItem> GACHA = blockItem(BambooBlocks.GACHA);
+    public static final DeferredItem<BlockItem> GACHA_BLUE = blockItem(BambooBlocks.GACHA_BLUE);
+    public static final DeferredItem<GachaCoinItem> GACHA_COIN = ITEMS.registerItem("gacha_coin", GachaCoinItem::new);
+    public static final DeferredItem<GachaCapsuleItem> GACHA_CAPSULE = ITEMS.registerItem("gacha_capsule", GachaCapsuleItem::new);
 
-    /** ステータス本 (初スキル取得時に配布 + 常時クラフト可) */
-    public static final RegistryObject<StatusBookItem> STATUS_BOOK = register("status_book",
-            () -> new StatusBookItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<BambooRodItem> BAMBOO_ROD = ITEMS.registerItem("bamboo_rod", BambooRodItem::new);
+    public static final DeferredItem<FishingBaitItem> FISHING_BAIT = ITEMS.registerItem("fishing_bait", FishingBaitItem::new);
+    public static final DeferredItem<LureItem> LURE_WOOD = ITEMS.registerItem("lure_wood", p -> new LureItem(p.durability(32), 2));
+    public static final DeferredItem<LureItem> LURE_IRON = ITEMS.registerItem("lure_iron", p -> new LureItem(p.durability(64), 4));
+    public static final DeferredItem<LureItem> LURE_DIAMOND = ITEMS.registerItem("lure_diamond", p -> new LureItem(p.durability(128), 6));
 
-    /** スキル本 13種 (耐久5)。登録順 = SkillType 順 */
-    public static final List<RegistryObject<SkillBookItem>> SKILL_BOOKS = createSkillBooks();
+    public static final DeferredItem<WishWandItem> WISH_WAND = ITEMS.registerItem("wish_wand", WishWandItem::new);
 
-    private static List<RegistryObject<SkillBookItem>> createSkillBooks() {
-        List<RegistryObject<SkillBookItem>> list = new ArrayList<>();
+    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL = ITEMS.registerItem("capsule_ball", p -> new CapsuleBallItem(CapsuleTier.N, p));
+    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL_R = ITEMS.registerItem("capsule_ball_r", p -> new CapsuleBallItem(CapsuleTier.R, p));
+    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL_SR = ITEMS.registerItem("capsule_ball_sr", p -> new CapsuleBallItem(CapsuleTier.SR, p));
+    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL_UR = ITEMS.registerItem("capsule_ball_ur", p -> new CapsuleBallItem(CapsuleTier.UR, p));
+    public static final DeferredItem<MonsterFigureItem> MONSTER_FIGURE = ITEMS.registerItem("monster_figure", MonsterFigureItem::new);
+
+    // === Wave 6: Skills & Status Book ===
+    public static final DeferredItem<StatusBookItem> STATUS_BOOK = ITEMS.registerItem("status_book", StatusBookItem::new);
+    public static final List<DeferredItem<SkillBookItem>> SKILL_BOOKS = registerSkillBooks();
+
+    private static List<DeferredItem<SkillBookItem>> registerSkillBooks() {
+        List<DeferredItem<SkillBookItem>> list = new ArrayList<>();
         for (SkillType type : SkillType.values()) {
-            RegistryObject<SkillBookItem> ro = register("skill_book_" + type.getId(),
-                    () -> new SkillBookItem(type, new Item.Properties().durability(5)));
-            list.add(ro);
+            list.add(ITEMS.registerItem("skill_book_" + type.getId(), p -> new SkillBookItem(type, p)));
         }
         return List.copyOf(list);
     }
 
-    // ===== ミニゲーム (テスト用) =====
+    // === Wave 7: Card Minigames ===
+    public static final DeferredItem<SolitaireItem> SOLITAIRE = ITEMS.registerItem("solitaire", SolitaireItem::new);
+    public static final DeferredItem<FreeCellItem> FREECELL = ITEMS.registerItem("freecell", FreeCellItem::new);
+    public static final DeferredItem<BlackjackItem> BLACKJACK = ITEMS.registerItem("blackjack", BlackjackItem::new);
+    public static final DeferredItem<DaifugoItem> DAIFUGO = ITEMS.registerItem("daifugo", DaifugoItem::new);
 
-    /** ガチャコイン (ガチャポン専用トークン。1枚で単発1回、レシピなし) */
-    public static final RegistryObject<GachaCoinItem> GACHA_COIN = register("gacha_coin",
-            () -> new GachaCoinItem(new Item.Properties()));
-
-    /**
-     * ガチャカプセル (単一アイテムをNBT色4種で色分け。名前は「カプセル」で統一)。
-     * クリエタブには赤→青→黄→虹の順で4種登録 (右に行くほどレア)。
-     */
-    public static final RegistryObject<GachaCapsuleItem> GACHA_CAPSULE = BambooMod.ITEMS.register(
-            "gacha_capsule", () -> new GachaCapsuleItem(new Item.Properties().stacksTo(16)));
-
-    static {
-        for (ruby.bamboo.gacha.GachaCapsule capsule : ruby.bamboo.gacha.GachaCapsule.values()) {
-            addCreativeStack(() -> GachaCapsuleItem.create(capsule, false));
-        }
-    }
-
-    // ===== カプセルボール 4 Tier (docs/port-spec-capsule-ball.md。登録順=N→R→SR→UR) =====
-
-    /** カプセルボール (N、捕獲加算+0%) */
-    public static final RegistryObject<CapsuleBallItem> CAPSULE_BALL = register("capsule_ball",
-            () -> new CapsuleBallItem(CapsuleTier.N, new Item.Properties().stacksTo(16)));
-
-    /** カプセルボール (R、捕獲加算+5%) */
-    public static final RegistryObject<CapsuleBallItem> CAPSULE_BALL_R = register("capsule_ball_r",
-            () -> new CapsuleBallItem(CapsuleTier.R, new Item.Properties().stacksTo(16)));
-
-    /** カプセルボール (SR、捕獲加算+10%) */
-    public static final RegistryObject<CapsuleBallItem> CAPSULE_BALL_SR = register("capsule_ball_sr",
-            () -> new CapsuleBallItem(CapsuleTier.SR, new Item.Properties().stacksTo(16)));
-
-    /** カプセルボール (UR、捕獲確定) */
-    public static final RegistryObject<CapsuleBallItem> CAPSULE_BALL_UR = register("capsule_ball_ur",
-            () -> new CapsuleBallItem(CapsuleTier.UR, new Item.Properties().stacksTo(16)));
-
-    // ===== モンスターフィギュア (捕獲成功品。単一アイテムをNBTで種別管理) =====
-
-    /** モンスターフィギュア (中身入り・1スタック) */
-    public static final RegistryObject<MonsterFigureItem> MONSTER_FIGURE = register("monster_figure",
-            () -> new MonsterFigureItem(new Item.Properties().stacksTo(1)));
-
-    /** ソリティア起動札 (右クリックでクロンダイクを開く。テクスチャ仮置き) */
-    public static final RegistryObject<SolitaireItem> SOLITAIRE = register("solitaire",
-            () -> new SolitaireItem(new Item.Properties().stacksTo(1)));
-
-    /** 大富豪札 (右クリックで参加・作成。テクスチャ仮置き) */
-    public static final RegistryObject<DaifugoItem> DAIFUGO = register("daifugo",
-            () -> new DaifugoItem(new Item.Properties().stacksTo(1)));
-
-    /** フリーセル起動札 (右クリックでフリーセルを開く。テクスチャ仮置き) */
-    public static final RegistryObject<FreeCellItem> FREECELL = register("freecell",
-            () -> new FreeCellItem(new Item.Properties().stacksTo(1)));
-
-    /** ブラックジャック起動札 (右クリックで開く。テクスチャ仮置き) */
-    public static final RegistryObject<BlackjackItem> BLACKJACK = register("blackjack",
-            () -> new BlackjackItem(new Item.Properties().stacksTo(1)));
-
-    /** メイド服 (胴体防具・マーカー兼用。シフト+右クリックで村人の胴へ強制装備) */
-    public static final RegistryObject<MaidClothesItem> MAID_CLOTHES = register("maid_clothes",
-            MaidClothesItem::new);
-
-    private static <I extends Item> RegistryObject<I> register(String name, Supplier<? extends I> factory) {
-        RegistryObject<I> item = BambooMod.ITEMS.register(name, factory);
-        CREATIVE_ITEMS.add(() -> item.get().getDefaultInstance());
-        return item;
-    }
-
-    /**
-     * 静的初期化保証用ダミー。
-     */
-    public static void init() {
-        // no-op: static フィールド初期化はクラスロード時に行われる
+    private BambooItems() {
     }
 }

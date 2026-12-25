@@ -2,41 +2,33 @@ package ruby.bamboo.block.entity;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.NonNullList;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.Containers;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.LazyOptional;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 import ruby.bamboo.core.init.BambooBlockEntities;
 
-/**
- * 竹鉢の BlockEntity — 最大16スロット、3x3グリッド+自由配置。
- * ホッパー無効（capabilityを公開しない）。
- * 各エントリは ItemStack + offsetX/Z (中心からのオフセット -0.5〜0.5) + scale + isGrid を持つ。
- */
 public class BambooPotBlockEntity extends BlockEntity {
-
     public static final int MAX_PLANTS = 16;
-    public static final int MAX_GRID = 9;
 
     public static class PlantEntry {
-        public ItemStack stack;
-        public float offsetX;
-        public float offsetZ;
-        public float scale;
-        public boolean isGrid;
+        public final ItemStack stack;
+        public final float offsetX;
+        public final float offsetZ;
+        public final float scale;
+        public final boolean isGrid;
 
         public PlantEntry(ItemStack stack, float offsetX, float offsetZ, float scale, boolean isGrid) {
             this.stack = stack;
@@ -53,222 +45,104 @@ public class BambooPotBlockEntity extends BlockEntity {
         super(BambooBlockEntities.BAMBOO_POT_BE.get(), pos, state);
     }
 
-    public int getPlantCount() {
-        return plants.size();
-    }
-
-    public int getGridCount() {
-        int c = 0;
-        for (PlantEntry e : plants) if (e.isGrid) c++;
-        return c;
-    }
-
     public List<PlantEntry> getPlants() {
         return plants;
     }
 
-    /**
-     * 植物を追加。成功時はchanged+syncを行う。
-     * @return 成功時true
-     */
+    public int getPlantCount() {
+        return plants.size();
+    }
+
     public boolean addPlant(ItemStack stack, float offsetX, float offsetZ, float scale, boolean isGrid) {
-        if (plants.size() >= MAX_PLANTS) return false;
-        if (isGrid && getGridCount() >= MAX_GRID) return false;
-        if (isGrid) {
-            // 同一グリッドセル重複チェック（offset完全一致）
-            for (PlantEntry e : plants) {
-                if (e.isGrid && Math.abs(e.offsetX - offsetX) < 0.001f && Math.abs(e.offsetZ - offsetZ) < 0.001f) {
-                    return false;
-                }
-            }
+        if (plants.size() >= MAX_PLANTS) {
+            return false;
         }
-        // 自由配置は重複許容（わずかな重なりは許容）
         ItemStack copy = stack.copy();
         copy.setCount(1);
         plants.add(new PlantEntry(copy, offsetX, offsetZ, scale, isGrid));
         setChanged();
-        sync();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
         return true;
     }
 
-    /**
-     * ヒット位置に最も近い植物を1つ取り出す。空ならEMPTY。
-     */
-    public ItemStack removeNearest(float hitX, float hitZ) {
-        if (plants.isEmpty()) return ItemStack.EMPTY;
-        float targetOffsetX = hitX - 0.5f;
-        float targetOffsetZ = hitZ - 0.5f;
-        int bestIdx = -1;
-        double bestDist = Double.MAX_VALUE;
+    public ItemStack removeNearest(float targetX, float targetZ) {
+        if (plants.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        int bestIdx = 0;
+        double bestD2 = Double.MAX_VALUE;
         for (int i = 0; i < plants.size(); i++) {
             PlantEntry e = plants.get(i);
-            double dx = e.offsetX - targetOffsetX;
-            double dz = e.offsetZ - targetOffsetZ;
+            double dx = e.offsetX - targetX;
+            double dz = e.offsetZ - targetZ;
             double d2 = dx * dx + dz * dz;
-            if (d2 < bestDist) {
-                bestDist = d2;
+            if (d2 < bestD2) {
+                bestD2 = d2;
                 bestIdx = i;
             }
         }
-        if (bestIdx < 0) return ItemStack.EMPTY;
-        PlantEntry removed = plants.remove(bestIdx);
+        ItemStack taken = plants.remove(bestIdx).stack.copy();
         setChanged();
-        sync();
-        return removed.stack;
-    }
-
-    /** 単純に最後の1つを取り出す（フォールバック） */
-    public ItemStack removeLast() {
-        if (plants.isEmpty()) return ItemStack.EMPTY;
-        PlantEntry removed = plants.remove(plants.size() - 1);
-        setChanged();
-        sync();
-        return removed.stack;
-    }
-
-    /** 互換用: 旧1スロットAPI — 0番目を返す */
-    public ItemStack getItem(int index) {
-        if (index < 0 || index >= plants.size()) return ItemStack.EMPTY;
-        return plants.get(index).stack;
-    }
-
-    private void sync() {
-        if (level != null && !level.isClientSide) {
+        if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
+        return taken;
     }
 
-    // ===== NBT =====
-
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        ListTag list = new ListTag();
-        for (PlantEntry e : plants) {
-            CompoundTag ct = new CompoundTag();
-            ct.put("Item", e.stack.save(new CompoundTag()));
-            ct.putFloat("OffsetX", e.offsetX);
-            ct.putFloat("OffsetZ", e.offsetZ);
-            ct.putFloat("Scale", e.scale);
-            ct.putBoolean("IsGrid", e.isGrid);
-            list.add(ct);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("plantCount", plants.size());
+        for (int i = 0; i < plants.size(); i++) {
+            PlantEntry e = plants.get(i);
+            output.putString("p_id_" + i, BuiltInRegistries.ITEM.getKey(e.stack.getItem()).toString());
+            output.putFloat("p_x_" + i, e.offsetX);
+            output.putFloat("p_z_" + i, e.offsetZ);
+            output.putFloat("p_s_" + i, e.scale);
+            output.putBoolean("p_g_" + i, e.isGrid);
         }
-        tag.put("Plants", list);
-        // 旧1スロット互換の Items タグも残さない（読み込み時のみ対応）
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         plants.clear();
-        if (tag.contains("Plants", Tag.TAG_LIST)) {
-            ListTag list = tag.getList("Plants", Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) {
-                CompoundTag ct = list.getCompound(i);
-                ItemStack stack = ItemStack.of(ct.getCompound("Item"));
-                float ox = ct.getFloat("OffsetX");
-                float oz = ct.getFloat("OffsetZ");
-                float scale = ct.contains("Scale") ? ct.getFloat("Scale") : 0.35f;
-                boolean isGrid = ct.getBoolean("IsGrid");
-                if (!stack.isEmpty()) {
-                    plants.add(new PlantEntry(stack, ox, oz, scale, isGrid));
+        int count = Math.min(MAX_PLANTS, input.getIntOr("plantCount", 0));
+        for (int i = 0; i < count; i++) {
+            String raw = input.getStringOr("p_id_" + i, "");
+            Identifier id = Identifier.tryParse(raw);
+            if (id != null) {
+                Item item = BuiltInRegistries.ITEM.getValue(id);
+                if (item != Items.AIR) {
+                    float ox = input.getFloatOr("p_x_" + i, 0.0F);
+                    float oz = input.getFloatOr("p_z_" + i, 0.0F);
+                    float sc = input.getFloatOr("p_s_" + i, 0.6F);
+                    boolean g = input.getBooleanOr("p_g_" + i, false);
+                    plants.add(new PlantEntry(new ItemStack(item), ox, oz, sc, g));
                 }
             }
-        } else if (tag.contains("Items", Tag.TAG_LIST) || tag.contains("items")) {
-            // 旧1スロットからの移行（ContainerHelper形式）
-            // 互換: 旧は NonNullList 1件を ContainerHelper.saveAllItems で保存
-            try {
-                NonNullList<ItemStack> old = NonNullList.withSize(1, ItemStack.EMPTY);
-                ContainerHelper.loadAllItems(tag, old);
-                if (!old.get(0).isEmpty()) {
-                    plants.add(new PlantEntry(old.get(0), 0f, 0f, 0.35f, false));
-                }
-            } catch (Exception ignored) {}
         }
-        // 上限を超えていたら切り詰め（旧ワールド保護）
-        while (plants.size() > MAX_PLANTS) plants.remove(plants.size() - 1);
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        ListTag list = new ListTag();
-        for (PlantEntry e : plants) {
-            CompoundTag ct = new CompoundTag();
-            ct.put("Item", e.stack.save(new CompoundTag()));
-            ct.putFloat("OffsetX", e.offsetX);
-            ct.putFloat("OffsetZ", e.offsetZ);
-            ct.putFloat("Scale", e.scale);
-            ct.putBoolean("IsGrid", e.isGrid);
-            list.add(ct);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putInt("plantCount", plants.size());
+        for (int i = 0; i < plants.size(); i++) {
+            PlantEntry e = plants.get(i);
+            tag.putString("p_id_" + i, BuiltInRegistries.ITEM.getKey(e.stack.getItem()).toString());
+            tag.putFloat("p_x_" + i, e.offsetX);
+            tag.putFloat("p_z_" + i, e.offsetZ);
+            tag.putFloat("p_s_" + i, e.scale);
+            tag.putBoolean("p_g_" + i, e.isGrid);
         }
-        tag.put("Plants", list);
         return tag;
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag tag) {
-        super.handleUpdateTag(tag);
-        plants.clear();
-        if (tag.contains("Plants", Tag.TAG_LIST)) {
-            ListTag list = tag.getList("Plants", Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) {
-                CompoundTag ct = list.getCompound(i);
-                ItemStack stack = ItemStack.of(ct.getCompound("Item"));
-                float ox = ct.getFloat("OffsetX");
-                float oz = ct.getFloat("OffsetZ");
-                float scale = ct.contains("Scale") ? ct.getFloat("Scale") : 0.35f;
-                boolean isGrid = ct.getBoolean("IsGrid");
-                if (!stack.isEmpty()) plants.add(new PlantEntry(stack, ox, oz, scale, isGrid));
-            }
-        }
-    }
-
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        CompoundTag tag = new CompoundTag();
-        ListTag list = new ListTag();
-        for (PlantEntry e : plants) {
-            CompoundTag ct = new CompoundTag();
-            ct.put("Item", e.stack.save(new CompoundTag()));
-            ct.putFloat("OffsetX", e.offsetX);
-            ct.putFloat("OffsetZ", e.offsetZ);
-            ct.putFloat("Scale", e.scale);
-            ct.putBoolean("IsGrid", e.isGrid);
-            list.add(ct);
-        }
-        tag.put("Plants", list);
-        return ClientboundBlockEntityDataPacket.create(this, be -> tag);
-    }
-
-    @Override
-    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket pkt) {
-        CompoundTag tag = pkt.getTag();
-        plants.clear();
-        if (tag.contains("Plants", Tag.TAG_LIST)) {
-            ListTag list = tag.getList("Plants", Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) {
-                CompoundTag ct = list.getCompound(i);
-                ItemStack stack = ItemStack.of(ct.getCompound("Item"));
-                float ox = ct.getFloat("OffsetX");
-                float oz = ct.getFloat("OffsetZ");
-                float scale = ct.contains("Scale") ? ct.getFloat("Scale") : 0.35f;
-                boolean isGrid = ct.getBoolean("IsGrid");
-                if (!stack.isEmpty()) plants.add(new PlantEntry(stack, ox, oz, scale, isGrid));
-            }
-        }
-    }
-
-    // ホッパー無効: capabilityを公開しない
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        return super.getCapability(cap, side);
-    }
-
-    public void dropAllContents(Level lvl, BlockPos p) {
-        for (PlantEntry e : plants) {
-            Containers.dropItemStack(lvl, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, e.stack);
-        }
-        plants.clear();
+    public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

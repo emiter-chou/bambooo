@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": "bamboomod:straw_block"
+  },
+  "result": {
+    "id": "bamboomod:straw_stairs",
+    "count": 4
+  }
+}

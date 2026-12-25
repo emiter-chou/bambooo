@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "bamboomod:item/zabuton_gray",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 4144966
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "bamboomod:block/yoroiita_slab"
+    },
+    "type=double": {
+      "model": "bamboomod:block/yoroiita"
+    },
+    "type=top": {
+      "model": "bamboomod:block/yoroiita_slab_top"
+    }
+  }
+}

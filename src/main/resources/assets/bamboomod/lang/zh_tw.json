@@ -100,7 +100,7 @@
   "block.bamboomod.wall_lantern": "壁燈籠",
   "block.bamboomod.kitunebi": "狐火",
   "block.bamboomod.jpchest": "和風衣櫃",
-  "container.bamboomod.jpchest": "和風衣櫃",
+  "container.bamboomod.jpchest": "和箪笥",
   "block.bamboomod.millstone": "石臼",
   "container.bamboomod.mill_stone": "石臼",
   "block.bamboomod.maple_leave": "楓葉",
@@ -711,5 +711,9 @@
   "entity.bamboomod.zabuton": "坐墊",
   "entity.bamboomod.kakeziku": "卷軸",
   "entity.bamboomod.capsule_ball": "膠囊球",
-  "biome.bamboomod.autumn_forest": "秋林"
+  "biome.bamboomod.autumn_forest": "秋林",
+  "block.bamboomod.amado": "雨戶",
+  "block.bamboomod.yoroiita": "鎧板",
+  "block.bamboomod.yoroiita_slab": "鎧板半磚",
+  "block.bamboomod.deco_carpet": "無邊草蓆"
 }

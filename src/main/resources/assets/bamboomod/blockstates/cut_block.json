@@ -1,8 +1,5 @@
 {
   "variants": {
-    "facing=north": { "model": "bamboomod:block/cut_block" },
-    "facing=south": { "model": "bamboomod:block/cut_block", "y": 180 },
-    "facing=east": { "model": "bamboomod:block/cut_block", "y": 90 },
-    "facing=west": { "model": "bamboomod:block/cut_block", "y": 270 }
+    "": { "model": "bamboomod:block/cut_block" }
   }
 }

@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "bamboomod:item/zabuton_light_blue",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 1536653
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "bamboomod:wara",
+    "bamboomod:wara_slab",
+    "bamboomod:wara_stairs",
+    "bamboomod:straw_block",
+    "bamboomod:straw_slab",
+    "bamboomod:straw_stairs",
+    "bamboomod:kaya",
+    "bamboomod:kaya_slab",
+    "bamboomod:kaya_stairs",
+    "bamboomod:sakura_leave",
+    "bamboomod:maple_leave",
+    "bamboomod:ginkgo_leave",
+    "bamboomod:hinoki_leave",
+    "bamboomod:sakura_carpet",
+    "bamboomod:maple_carpet",
+    "bamboomod:ginkgo_carpet",
+    "bamboomod:hinoki_carpet",
+    "bamboomod:deco_carpet"
+  ]
+}

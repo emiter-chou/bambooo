@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "bamboomod:ginkgo_log"
+  ],
+  "result": {
+    "id": "bamboomod:ginkgo_planks",
+    "count": 4
+  }
+}

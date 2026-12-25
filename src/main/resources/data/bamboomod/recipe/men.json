@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "bamboomod:dough",
+    "bamboomod:commonkatana"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_men"
+  }
+}

@@ -2,13 +2,8 @@ package ruby.bamboo.block;
 
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.DyeColor;
+import org.jspecify.annotations.Nullable;
 
-import javax.annotation.Nullable;
-
-/**
- * 温泉色 — 源泉 SpringBlock が保持。温泉水は PARENT_DIR で源泉を辿ってこの色を参照する。
- * Forest既定 0x3F76E4 はバニラ Forest水と同色。
- */
 public enum SpringColor implements StringRepresentable {
     DEFAULT(null, 0x3F76E4),
     VANILLA(null, 0x3F76E4),
@@ -31,7 +26,7 @@ public enum SpringColor implements StringRepresentable {
 
     @Nullable
     public final DyeColor dye;
-    public final int color; // 0xRRGGBB
+    public final int color;
 
     SpringColor(@Nullable DyeColor dye, int color) {
         this.dye = dye;
@@ -46,13 +41,10 @@ public enum SpringColor implements StringRepresentable {
     @Nullable
     public static SpringColor fromDye(DyeColor dye) {
         for (SpringColor c : values()) {
-            if (c.dye == dye) return c;
+            if (c.dye == dye) {
+                return c;
+            }
         }
         return null;
-    }
-
-    public static SpringColor fromDyeOrDefault(DyeColor dye) {
-        SpringColor c = fromDye(dye);
-        return c != null ? c : DEFAULT;
     }
 }

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": "bamboomod:rawrice",
+  "result": {
+    "id": "bamboomod:bamboofood_mugimesi"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

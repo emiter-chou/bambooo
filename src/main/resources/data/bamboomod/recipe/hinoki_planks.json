@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "bamboomod:hinoki_log"
+  ],
+  "result": {
+    "id": "bamboomod:hinoki_planks",
+    "count": 4
+  }
+}

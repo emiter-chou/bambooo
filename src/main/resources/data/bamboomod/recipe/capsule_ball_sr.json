@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "CDC",
+    " C "
+  ],
+  "key": {
+    "C": "bamboomod:capsule_ball_r",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "bamboomod:capsule_ball_sr"
+  }
+}

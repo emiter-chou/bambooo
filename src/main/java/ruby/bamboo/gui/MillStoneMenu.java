@@ -11,26 +11,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import ruby.bamboo.core.init.BambooMenus;
 
-/**
- * 石臼のメニュー (旧 ContainerMillStone の移植)。
- * <p>
- * スロット配置は旧版と同一:
- * <ul>
- * <li>0: 入力 (80, 9)</li>
- * <li>1: メイン出力 (58, 57) — 取り出し専用</li>
- * <li>2: ボーナス出力 (102, 57) — 取り出し専用</li>
- * <li>3-38: プレイヤーインベントリ (y=84〜 / ホットバー y=142)</li>
- * </ul>
- * containerData 3値: grindMotion(0-3) / progress(0-3) / isGrind(0/1)
- * <p>
- * 1.20.1 では RecipeBook は JEI 代替のため無効化 (AbstractContainerMenu)。
- */
 public class MillStoneMenu extends AbstractContainerMenu {
-
     private final Container container;
     private final ContainerData data;
 
-    /** クライアント側ファクトリ用 (MenuType の2引数シグネチャ) */
     public MillStoneMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, new SimpleContainer(3), new SimpleContainerData(3));
     }
@@ -41,28 +25,25 @@ public class MillStoneMenu extends AbstractContainerMenu {
         this.container = container;
         this.data = data;
 
-        // 石臼スロット
-        this.addSlot(new Slot(container, 0, 80, 9));
+        this.addSlot(new Slot(container, 0, 80, 9, Slot.Section.INPUT));
         this.addSlot(new OutputSlot(container, 1, 58, 57));
         this.addSlot(new OutputSlot(container, 2, 102, 57));
 
-        // 所持品 (旧版と同じ座標)
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 9; ++j) {
-                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
+                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18, Slot.Section.INVENTORY));
             }
         }
         for (int i = 0; i < 9; ++i) {
-            this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
+            this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142, Slot.Section.HOTBAR));
         }
 
         this.addDataSlots(data);
     }
 
-    /** 出力専用スロット (旧 SlotMillStone 相当: isItemValid=false) */
     private static class OutputSlot extends Slot {
         OutputSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Slot.Section.RESULT);
         }
 
         @Override
@@ -71,51 +52,58 @@ public class MillStoneMenu extends AbstractContainerMenu {
         }
     }
 
-    // ===== GUI描画用の同期値 =====
+    public int getGrindMotion() {
+        return data.get(0);
+    }
 
-    /** 粉砕モーション (0-3)。臼アニメのフレーム番号 */
-    public int getGrindMotion() { return data.get(0); }
+    public int getProgress() {
+        return data.get(1);
+    }
 
-    /** プログレスバー段数 (0-3) */
-    public int getProgress() { return data.get(1); }
-
-    /** 粉砕中か */
-    public boolean isGrinding() { return data.get(2) != 0; }
-
-    // ===== シフトクリック (旧 transferStackInSlot 相当) =====
+    public boolean isGrinding() {
+        return data.get(2) != 0;
+    }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = this.slots.get(index);
-        if (!slot.hasItem()) return ItemStack.EMPTY;
+        if (!slot.hasItem()) {
+            return ItemStack.EMPTY;
+        }
         ItemStack original = slot.getItem();
         ItemStack copy = original.copy();
-
         int playerInvStart = 3;
-        int playerInvEnd = 39; // 排他終端 (スロット総数 = 3 + 36)
+        int playerInvEnd = 39;
 
         if (index == 1 || index == 2) {
-            // 出力 → プレイヤーINV
-            if (!this.moveItemStackTo(original, playerInvStart, playerInvEnd, true)) return ItemStack.EMPTY;
+            if (!this.moveItemStackTo(original, playerInvStart, playerInvEnd, true)) {
+                return ItemStack.EMPTY;
+            }
             slot.onQuickCraft(original, copy);
         } else if (index != 0) {
-            // プレイヤーINV → レシピ品だけ入力スロットへ (旧版の賢いルーティング)
-            // BambooGrindRecipeへの移行後はRecipeManagerで判定するが、クライアント側SimpleContainerでは取得できないため
-            // 入力スロットへの挿入は常に許可し、サーバ側でcanStoreチェックで弾く。ただしBambooGrindRecipeのIngredientテストで近似。
-            // 簡易: moved to 0-1
-            if (!this.moveItemStackTo(original, 0, 1, false)) return ItemStack.EMPTY;
+            if (!this.moveItemStackTo(original, 0, 1, false)) {
+                return ItemStack.EMPTY;
+            }
         } else {
-            // 入力スロット → プレイヤーINV
-            if (!this.moveItemStackTo(original, playerInvStart, playerInvEnd, false)) return ItemStack.EMPTY;
+            if (!this.moveItemStackTo(original, playerInvStart, playerInvEnd, false)) {
+                return ItemStack.EMPTY;
+            }
         }
 
-        if (original.isEmpty()) slot.set(ItemStack.EMPTY);
-        else slot.setChanged();
-        if (original.getCount() == copy.getCount()) return ItemStack.EMPTY;
+        if (original.isEmpty()) {
+            slot.set(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        if (original.getCount() == copy.getCount()) {
+            return ItemStack.EMPTY;
+        }
         slot.onTake(player, original);
         return copy;
     }
 
     @Override
-    public boolean stillValid(Player player) { return this.container.stillValid(player); }
+    public boolean stillValid(Player player) {
+        return this.container.stillValid(player);
+    }
 }

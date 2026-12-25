@@ -100,7 +100,7 @@
   "block.bamboomod.wall_lantern": "壁ランタン",
   "block.bamboomod.kitunebi": "狐火",
   "block.bamboomod.jpchest": "和風チェスト",
-  "container.bamboomod.jpchest": "和風チェスト",
+  "container.bamboomod.jpchest": "和箪笥",
   "block.bamboomod.millstone": "石臼",
   "container.bamboomod.mill_stone": "石臼",
   "block.bamboomod.maple_leave": "カエデの葉",
@@ -598,7 +598,6 @@
   "screen.bamboomod.daifugo_game": "大富豪",
   "screen.bamboomod.daifugo_start": "開始する",
   "screen.bamboomod.daifugo_leave": "退出する",
-
   "screen.bamboomod.daifugo_rule_eight": "8切り",
   "screen.bamboomod.daifugo_rule_jback": "Jバック",
   "screen.bamboomod.daifugo_rule_lock": "スート縛り",
@@ -712,5 +711,9 @@
   "entity.bamboomod.zabuton": "座布団",
   "entity.bamboomod.kakeziku": "掛け軸",
   "entity.bamboomod.capsule_ball": "カプセルボール",
-  "biome.bamboomod.autumn_forest": "秋の森"
+  "biome.bamboomod.autumn_forest": "秋の森",
+  "block.bamboomod.amado": "雨戸",
+  "block.bamboomod.yoroiita": "鎧板",
+  "block.bamboomod.yoroiita_slab": "鎧板ハーフブロック",
+  "block.bamboomod.deco_carpet": "縁無しゴザ"
 }

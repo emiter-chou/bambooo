@@ -1,66 +1,34 @@
 package ruby.bamboo.capability;
 
-import it.unimi.dsi.fastutil.longs.Long2IntMap;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraftforge.common.util.INBTSerializable;
+import java.util.Collections;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
 
-/**
- * Phase B: sparse保存用Capability storage + Phase B-2 tintCache.
- * lightMap: key=BlockPos.asLong() (lightPos) value=0xRRGGBB (光源色)
- * tintCache: key=BlockPos.asLong() (shadedPos) value=0xRRGGBB (計算済みtint、白は未登録で省略)
- * tintCacheは永続化しない派生キャッシュ。lightMap更新時に周辺3x3 chunkのcacheをclearする。
- */
-public class ColoredLightStorage implements INBTSerializable<CompoundTag> {
+public class ColoredLightStorage {
+    private final Map<Long, Integer> colors = new ConcurrentHashMap<>();
 
-    private final Object2IntMap<Long> map = new Object2IntOpenHashMap<>();
-    private final Long2IntMap tintCache = new Long2IntOpenHashMap();
-    private int version = 0;
-    private boolean scanned = false;
-
-    public Object2IntMap<Long> getMap() {
-        return map;
+    public void set(BlockPos pos, int rgb) {
+        colors.put(pos.asLong(), rgb & 0xFFFFFF);
     }
 
-    public Long2IntMap getTintCache() {
-        return tintCache;
+    public int get(BlockPos pos) {
+        return colors.getOrDefault(pos.asLong(), 0xFFFFFF);
     }
 
-    public int getVersion() {
-        return version;
+    public void remove(BlockPos pos) {
+        colors.remove(pos.asLong());
     }
 
-    public void incrementVersion() {
-        version++;
+    public boolean contains(BlockPos pos) {
+        return colors.containsKey(pos.asLong());
     }
 
-    public void invalidateTintCache() {
-        tintCache.clear();
+    public boolean isEmpty() {
+        return colors.isEmpty();
     }
 
-    public boolean isScanned() {
-        return scanned;
-    }
-
-    public void setScanned(boolean v) {
-        this.scanned = v;
-    }
-
-    @Override
-    public CompoundTag serializeNBT() {
-        // 非永続化: 保存しない (dev専用、再起動後は再スキャン)
-        return new CompoundTag();
-    }
-
-    @Override
-    public void deserializeNBT(CompoundTag n) {
-        // 非永続化: 読み込まない。旧セーブがあっても無視し、初回 getTint 時の遅延スキャンで再構築する
-        map.clear();
-        tintCache.clear();
-        scanned = false;
+    public Map<Long, Integer> getAll() {
+        return Collections.unmodifiableMap(colors);
     }
 }

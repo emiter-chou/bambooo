@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "bamboomod:huton",
+            "state": {
+              "part": "head"
+            }
+          },
+          "name": "bamboomod:huton"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bamboomod:blocks/huton"
+}

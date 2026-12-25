@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "bamboomod:sakura_leave",
+    "bamboomod:maple_leave",
+    "bamboomod:ginkgo_leave",
+    "bamboomod:hinoki_leave"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "bamboomod:shoji",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "bamboomod:shoji"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bamboomod:blocks/shoji"
+}

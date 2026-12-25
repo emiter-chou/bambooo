@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": "bamboomod:wara"
+  },
+  "result": {
+    "id": "bamboomod:wara_stairs",
+    "count": 4
+  }
+}

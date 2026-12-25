@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##"
+  ],
+  "key": {
+    "#": "bamboomod:ginkgo_leave"
+  },
+  "result": {
+    "id": "bamboomod:ginkgo_carpet",
+    "count": 3
+  }
+}

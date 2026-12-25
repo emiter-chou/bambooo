@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "bamboomod:maple_log"
+  ],
+  "result": {
+    "id": "bamboomod:maple_planks",
+    "count": 4
+  }
+}

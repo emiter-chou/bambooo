@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "bamboomod:gacha_capsule",
+    "minecraft:slime_ball"
+  ],
+  "result": {
+    "id": "bamboomod:capsule_ball_r"
+  }
+}
