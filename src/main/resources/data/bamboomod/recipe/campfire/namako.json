@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "XYX",
+    "Y Y",
+    "XYX"
+  ],
+  "key": {
+    "X": "bamboomod:plaster",
+    "Y": "bamboomod:kawara"
+  },
+  "result": {
+    "id": "bamboomod:namako",
+    "count": 8
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

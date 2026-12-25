@@ -1,7 +1,13 @@
 package ruby.bamboo.core.init;
 
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.network.syncher.EntityDataSerializer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -32,7 +38,7 @@ public final class BambooEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<KakezikuEntity>> KAKEZIKU = ENTITIES.registerEntityType(
             "kakeziku", KakezikuEntity::new, MobCategory.MISC,
-            b -> b.sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
+            b -> b.sized(1.0F, 1.0F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ChairEntity>> HUTON_CHAIR = ENTITIES.registerEntityType(
             "huton_chair", ChairEntity::new, MobCategory.MISC,
@@ -85,7 +91,7 @@ public final class BambooEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<FigureEntity>> FIGURE = ENTITIES.registerEntityType(
             "figure", FigureEntity::new, MobCategory.MISC,
-            b -> b.sized(0.6F, 0.6F).clientTrackingRange(64).updateInterval(10));
+            b -> b.sized(1.0F, 1.0F).clientTrackingRange(64).updateInterval(1));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireflyEntity>> FIREFLY = ENTITIES.registerEntityType(
             "firefly", FireflyEntity::new, MobCategory.AMBIENT,
@@ -105,6 +111,18 @@ public final class BambooEntities {
         event.put(DOLPHIN_COMPANION.get(), DolphinCompanionEntity.createAttributes().build());
         event.put(LLAMA_COMPANION.get(), LlamaCompanionEntity.createAttributes().build());
     }
+
+    @SubscribeEvent
+    public static void onSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(FIREFLY.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                FireflyEntity::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    }
+
+    public static final DeferredRegister<EntityDataSerializer<?>> DATA_SERIALIZERS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.ENTITY_DATA_SERIALIZERS, BambooMod.MOD_ID);
+
+    public static final DeferredHolder<EntityDataSerializer<?>, EntityDataSerializer<CustomData>> CUSTOM_DATA_SERIALIZER =
+            DATA_SERIALIZERS.register("custom_data", () -> EntityDataSerializer.forValueType(CustomData.STREAM_CODEC));
 
     private BambooEntities() {
     }

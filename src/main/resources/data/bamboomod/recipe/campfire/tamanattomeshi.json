@@ -1,0 +1,14 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:bamboofood_natto",
+    "bamboomod:rawrice",
+    "minecraft:egg"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_tamanattomeshi"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

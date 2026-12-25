@@ -1,0 +1,16 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MMPL-1.0.1"
+
+[[mods]]
+modId="bamboomodtest"
+version="1.0.0"
+displayName="BambooMod GameTests"
+description='''BambooMod 的 GameTest 與實機展示場。只供開發測試，請勿放進正式遊玩的模組包。'''
+
+[[dependencies.bamboomodtest]]
+    modId="bamboomod"
+    type="required"
+    versionRange="[26.4.1-0.7.0,)"
+    ordering="AFTER"
+    side="BOTH"

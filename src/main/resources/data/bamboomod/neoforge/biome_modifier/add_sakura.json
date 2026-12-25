@@ -1,0 +1,15 @@
+{
+  "type": "bamboomod:filtered_features",
+  "any_of": [
+    "#minecraft:is_forest"
+  ],
+  "none_of": [
+    "#c:is_cold",
+    "#c:is_snowy"
+  ],
+  "features": [
+    "bamboomod:sakura_placed",
+    "bamboomod:sakura_big_placed"
+  ],
+  "step": "vegetal_decoration"
+}

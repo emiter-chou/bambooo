@@ -1,0 +1,227 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.5
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "minecraft:poppy",
+                    "modifier": [
+                      {
+                        "type": "minecraft:set_count",
+                        "count": {
+                          "type": "minecraft:uniform",
+                          "min": 1,
+                          "max": 5
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.5
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "minecraft:dandelion",
+                    "modifier": [
+                      {
+                        "type": "minecraft:set_count",
+                        "count": {
+                          "type": "minecraft:uniform",
+                          "min": 1,
+                          "max": 5
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.5
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "minecraft:brown_mushroom",
+                    "modifier": [
+                      {
+                        "type": "minecraft:set_count",
+                        "count": {
+                          "type": "minecraft:uniform",
+                          "min": 1,
+                          "max": 5
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.5
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "minecraft:red_mushroom",
+                    "modifier": [
+                      {
+                        "type": "minecraft:set_count",
+                        "count": {
+                          "type": "minecraft:uniform",
+                          "min": 1,
+                          "max": 5
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.05
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "minecraft:ender_eye",
+                    "modifier": [
+                      {
+                        "type": "minecraft:set_count",
+                        "count": {
+                          "type": "minecraft:uniform",
+                          "min": 1,
+                          "max": 4
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.05
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "bamboomod:bamboo_shoot",
+                    "modifier": [
+                      {
+                        "type": "minecraft:set_count",
+                        "count": {
+                          "type": "minecraft:uniform",
+                          "min": 1,
+                          "max": 4
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.05
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "bamboomod:sakura_sapling",
+                    "modifier": [
+                      {
+                        "type": "minecraft:set_count",
+                        "count": {
+                          "type": "minecraft:uniform",
+                          "min": 1,
+                          "max": 4
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "minecraft:beef",
+    "bamboomod:bamboo"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_gyukusi",
+    "count": 2
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

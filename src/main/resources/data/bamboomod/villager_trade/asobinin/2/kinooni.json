@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "bamboomod:bamboo_extract",
+    "count": 3
+  },
+  "gives": {
+    "id": "bamboomod:bamboofood_kinooni",
+    "count": 2
+  },
+  "max_uses": 12,
+  "xp": 10,
+  "reputation_discount": 0.05
+}

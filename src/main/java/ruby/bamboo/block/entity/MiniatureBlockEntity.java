@@ -1,5 +1,8 @@
 package ruby.bamboo.block.entity;
 
+import ruby.bamboo.block.MiniatureBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -22,11 +25,16 @@ import ruby.bamboo.core.init.BambooBlockEntities;
 public class MiniatureBlockEntity extends BlockEntity {
     public static final String TAG_SIZE = "Size";
     public static final String TAG_CELLS = "Cells";
-    public static final VoxelShape BASE_SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
+    public static final int DEFAULT_SIZE = 8;
+    private static final int RANDOM_TICK_CELLS = 8;
 
     private int size = 8;
     private BlockState[][][] cells;
     private @Nullable VoxelShape shapeCache;
+    private int tickCursor;
+    private int count;
+    /** 描繪端的快取；內容一變就丟掉。 */
+    public @Nullable Object renderCache;
 
     public MiniatureBlockEntity(BlockPos pos, BlockState state) {
         super(BambooBlockEntities.MINIATURE_BE.get(), pos, state);
@@ -55,7 +63,7 @@ public class MiniatureBlockEntity extends BlockEntity {
         if (clamped != this.size) {
             this.size = clamped;
             this.cells = allocate(clamped);
-            this.shapeCache = null;
+            this.changed();
             syncToClient();
         }
     }
@@ -75,30 +83,59 @@ public class MiniatureBlockEntity extends BlockEntity {
         return getCell(p.getX(), p.getY(), p.getZ());
     }
 
-    public void setCell(int x, int y, int z, BlockState state) {
-        if (!isInRange(x, y, z)) {
-            return;
+    /** 換掉一格並更新周圍的連接。 */
+    public void setCell(BlockPos p, BlockState state) {
+        this.putCell(p, state);
+        if (this.level != null) {
+            new MiniatureWorld(this, this.level).updateAround(p);
         }
-        this.cells[x][y][z] = state == null ? Blocks.AIR.defaultBlockState() : state;
-        this.shapeCache = null;
         syncToClient();
     }
 
-    public void setCell(BlockPos p, BlockState state) {
-        setCell(p.getX(), p.getY(), p.getZ(), state);
+    public void putCell(BlockPos p, BlockState state) {
+        if (isInRange(p.getX(), p.getY(), p.getZ())) {
+            this.cells[p.getX()][p.getY()][p.getZ()] = state;
+            this.changed();
+        }
+    }
+
+    private void changed() {
+        this.shapeCache = null;
+        this.renderCache = null;
+        this.count = -1;
+    }
+
+    /** 能不能放在這一格。 */
+    public boolean canSurvive(BlockState state, BlockPos p) {
+        return this.level == null || new MiniatureWorld(this, this.level).canSurvive(state, p);
+    }
+
+    public int getCount() {
+        if (this.count < 0) {
+            this.count = this.toCellList().size();
+        }
+        return this.count;
     }
 
     public boolean isEmpty() {
-        for (int x = 0; x < size; x++) {
-            for (int y = 0; y < size; y++) {
-                for (int z = 0; z < size; z++) {
-                    if (!this.cells[x][y][z].isAir()) {
-                        return false;
-                    }
-                }
+        return this.getCount() == 0;
+    }
+
+    /** 裡面的作物會慢慢長大；其他方塊保持靜止。 */
+    public static void serverTick(Level level, BlockPos pos, BlockState state, MiniatureBlockEntity be) {
+        if (be.isEmpty()) {
+            return;
+        }
+        int s = be.size;
+        for (int i = 0; i < RANDOM_TICK_CELLS; i++) {
+            int idx = be.tickCursor++ % (s * s * s);
+            BlockPos p = new BlockPos(idx % s, idx / s % s, idx / (s * s));
+            BlockState cell = be.getCell(p);
+            if (cell.getBlock() instanceof CropBlock crop && !crop.isMaxAge(cell) && level.getRandom().nextFloat() < 0.1F) {
+                be.setCell(p, crop.getStateForAge(crop.getAge(cell) + 1));
             }
         }
-        return true;
+        be.tickCursor %= s * s * s;
     }
 
     public List<MiniatureCell> toCellList() {
@@ -123,7 +160,7 @@ public class MiniatureBlockEntity extends BlockEntity {
                 this.cells[cell.x()][cell.y()][cell.z()] = cell.state();
             }
         }
-        this.shapeCache = null;
+        this.changed();
         syncToClient();
     }
 
@@ -144,13 +181,17 @@ public class MiniatureBlockEntity extends BlockEntity {
                 }
             }
         }
-        this.shapeCache = shape.isEmpty() ? BASE_SHAPE : shape.optimize();
+        this.shapeCache = shape.optimize();
         return this.shapeCache;
     }
 
     public void syncToClient() {
         setChanged();
         if (this.level != null && !this.level.isClientSide()) {
+            boolean filled = !isEmpty();
+            if (getBlockState().getValue(MiniatureBlock.ENABLED) != filled) {
+                this.level.setBlock(this.worldPosition, getBlockState().setValue(MiniatureBlock.ENABLED, filled), 3);
+            }
             this.level.sendBlockUpdated(this.worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -167,7 +208,7 @@ public class MiniatureBlockEntity extends BlockEntity {
                 }
             }
         });
-        this.shapeCache = null;
+        this.changed();
     }
 
     @Override
@@ -182,7 +223,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 
     @Override
     public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
-        return saveWithoutMetadata(registries);
+        return saveCustomOnly(registries);
     }
 
     @Override

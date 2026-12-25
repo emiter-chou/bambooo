@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "BBB",
+    "B#B",
+    "BBB"
+  ],
+  "key": {
+    "#": "#c:dyes/brown",
+    "B": "#c:bricks/normal"
+  },
+  "result": {
+    "id": "bamboomod:brick_brown",
+    "count": 2
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

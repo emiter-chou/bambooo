@@ -5,6 +5,6 @@ import ruby.bamboo.core.init.BambooBlocks;
 
 public class MapleSaplingBlock extends BambooSaplingBlock {
     public MapleSaplingBlock(BlockBehaviour.Properties properties) {
-        super(BambooBlocks.MAPLE_LOG, BambooBlocks.MAPLE_LEAVE, false, properties);
+        super("maple", BambooBlocks.MAPLE_LOG, BambooBlocks.MAPLE_LEAVE, properties);
     }
 }

@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    " F ",
+    " S ",
+    " B "
+  ],
+  "key": {
+    "F": "minecraft:diamond",
+    "S": "minecraft:string",
+    "B": "#c:bamboo"
+  },
+  "result": {
+    "id": "bamboomod:lure_diamond"
+  },
+  "experience": 0.2,
+  "cookingtime": 200,
+  "fuel_cost": 100
+}

@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "YXY",
+    "X#X",
+    "YXY"
+  ],
+  "key": {
+    "#": "minecraft:stick",
+    "X": "bamboomod:bamboo",
+    "Y": "#minecraft:planks"
+  },
+  "result": {
+    "id": "bamboomod:waterwheel"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

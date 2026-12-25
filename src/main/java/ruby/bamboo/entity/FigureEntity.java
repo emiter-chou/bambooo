@@ -1,5 +1,14 @@
 package ruby.bamboo.entity;
 
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.nbt.CompoundTag;
+import ruby.bamboo.util.NbtUtil;
+import ruby.bamboo.network.FigureOpenPacket;
+import ruby.bamboo.network.BambooNetwork;
+import ruby.bamboo.item.MonsterFigureItem;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -11,12 +20,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import ruby.bamboo.core.init.BambooDataComponents;
-import ruby.bamboo.core.init.BambooItems;
+import ruby.bamboo.core.init.BambooEntities;
 
 public class FigureEntity extends Entity {
     private static final EntityDataAccessor<String> DATA_ENTITY_ID = SynchedEntityData.defineId(
@@ -26,7 +35,12 @@ public class FigureEntity extends Entity {
     private static final EntityDataAccessor<Float> DATA_SCALE = SynchedEntityData.defineId(
             FigureEntity.class, EntityDataSerializers.FLOAT);
 
-    private static final float[] SCALE_STEPS = {-1.0F, 0.35F, 0.5F, 0.75F, 1.0F};
+    private static final EntityDataAccessor<CustomData> DATA_CAPTURED = SynchedEntityData.defineId(
+            FigureEntity.class, BambooEntities.CUSTOM_DATA_SERIALIZER.get());
+
+    /** 關節角度 {部位: [x, y, z]}（度）。 */
+    private static final EntityDataAccessor<CustomData> DATA_POSE = SynchedEntityData.defineId(
+            FigureEntity.class, BambooEntities.CUSTOM_DATA_SERIALIZER.get());
 
     public FigureEntity(EntityType<? extends FigureEntity> type, Level level) {
         super(type, level);
@@ -37,6 +51,71 @@ public class FigureEntity extends Entity {
         builder.define(DATA_ENTITY_ID, "minecraft:pig");
         builder.define(DATA_YAW, 0.0F);
         builder.define(DATA_SCALE, -1.0F);
+        builder.define(DATA_CAPTURED, CustomData.EMPTY);
+        builder.define(DATA_POSE, CustomData.EMPTY);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        super.onSyncedDataUpdated(accessor);
+        this.refreshDimensions();
+    }
+
+    /** 擺設要落地，不會浮在空中。 */
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide() || this.isNoGravity()) {
+            return;
+        }
+        Vec3 delta = this.getDeltaMovement();
+        this.setDeltaMovement(delta.x * 0.9D, this.onGround() ? 0.0D : Math.max(delta.y - 0.08D, -3.0D), delta.z * 0.9D);
+        this.move(MoverType.SELF, this.getDeltaMovement());
+    }
+
+    public void setFigure(MonsterFigureItem.FigureData figure) {
+        this.setStoredEntityId(figure.entityId());
+        this.setStoredData(figure.data());
+        this.setFigureScale(figure.scale());
+        this.entityData.set(DATA_POSE, figure.pose());
+        this.refreshDimensions();
+    }
+
+    /** 收回成物品，大小與姿勢都保留。 */
+    public ItemStack toStack() {
+        return MonsterFigureItem.create(this.getStoredEntityId(), this.getStoredData(), this.getFigureScale(), this.entityData.get(DATA_POSE));
+    }
+
+    public CompoundTag getFigurePose() {
+        return this.entityData.get(DATA_POSE).copyTag();
+    }
+
+    public void setFigurePose(CompoundTag pose) {
+        this.entityData.set(DATA_POSE, CustomData.of(pose));
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return NbtUtil.entityType(this.getStoredEntityId()).map(EntityType::getDimensions)
+                .orElse(EntityDimensions.fixed(0.5F, 0.5F)).scale(this.getFigureScale());
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public ItemStack getPickResult() {
+        return this.toStack();
+    }
+
+    public CustomData getStoredData() {
+        return this.entityData.get(DATA_CAPTURED);
+    }
+
+    public void setStoredData(CustomData data) {
+        this.entityData.set(DATA_CAPTURED, data);
     }
 
     public String getStoredEntityId() {
@@ -56,7 +135,8 @@ public class FigureEntity extends Entity {
     }
 
     public float getFigureScale() {
-        return this.entityData.get(DATA_SCALE);
+        float scale = this.entityData.get(DATA_SCALE);
+        return scale > 0.0F ? scale : MonsterFigureItem.defaultScale(this.getStoredEntityId());
     }
 
     public void setFigureScale(float scale) {
@@ -70,20 +150,8 @@ public class FigureEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-        if (!this.level().isClientSide()) {
-            if (player.isShiftKeyDown()) {
-                float cur = getFigureScale();
-                int nextIdx = 0;
-                for (int i = 0; i < SCALE_STEPS.length; i++) {
-                    if (Math.abs(SCALE_STEPS[i] - cur) < 0.01F) {
-                        nextIdx = (i + 1) % SCALE_STEPS.length;
-                        break;
-                    }
-                }
-                setFigureScale(SCALE_STEPS[nextIdx]);
-            } else {
-                setFigureYaw((getFigureYaw() + 45.0F) % 360.0F);
-            }
+        if (player instanceof ServerPlayer serverPlayer) {
+            BambooNetwork.send(serverPlayer, new FigureOpenPacket(this.getId()));
         }
         return InteractionResult.SUCCESS;
     }
@@ -91,9 +159,7 @@ public class FigureEntity extends Entity {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (!this.isRemoved()) {
-            ItemStack fig = new ItemStack(BambooItems.MONSTER_FIGURE.get());
-            fig.set(BambooDataComponents.FIGURE_ENTITY_ID.get(), getStoredEntityId());
-            this.spawnAtLocation(level, fig);
+            this.spawnAtLocation(level, this.toStack());
             this.discard();
         }
         return true;
@@ -102,14 +168,22 @@ public class FigureEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         setStoredEntityId(input.getStringOr("entityId", "minecraft:pig"));
+        setStoredData(input.read("capturedData", CustomData.CODEC).orElse(CustomData.EMPTY));
         setFigureYaw(input.getFloatOr("figureYaw", 0.0F));
         setFigureScale(input.getFloatOr("figureScale", -1.0F));
+        this.entityData.set(DATA_POSE, input.read("figurePose", CustomData.CODEC).orElse(CustomData.EMPTY));
     }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         output.putString("entityId", getStoredEntityId());
+        if (!getStoredData().isEmpty()) {
+            output.store("capturedData", CustomData.CODEC, getStoredData());
+        }
         output.putFloat("figureYaw", getFigureYaw());
         output.putFloat("figureScale", getFigureScale());
+        if (!this.entityData.get(DATA_POSE).isEmpty()) {
+            output.store("figurePose", CustomData.CODEC, this.entityData.get(DATA_POSE));
+        }
     }
 }

@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "YXY",
+    "XYX",
+    "YXY"
+  ],
+  "key": {
+    "X": "bamboomod:bamboo",
+    "Y": "minecraft:stick"
+  },
+  "result": {
+    "id": "bamboomod:windmill"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

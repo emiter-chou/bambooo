@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "bamboomod:maple_gem",
+    "count": 2
+  },
+  "gives": {
+    "id": "bamboomod:gacha_coin",
+    "count": 1
+  },
+  "max_uses": 2,
+  "xp": 30,
+  "reputation_discount": 0.05
+}

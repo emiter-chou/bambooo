@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "XXX",
+    "XPX",
+    "XYX"
+  ],
+  "key": {
+    "X": "minecraft:stick",
+    "Y": "minecraft:torch",
+    "P": "minecraft:paper"
+  },
+  "result": {
+    "id": "bamboomod:andon"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

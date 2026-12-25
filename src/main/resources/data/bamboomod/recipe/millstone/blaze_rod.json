@@ -1,0 +1,13 @@
+{
+  "type": "bamboomod:millstone",
+  "ingredient": "minecraft:blaze_rod",
+  "count": 1,
+  "result": {
+    "id": "minecraft:blaze_powder",
+    "count": 2
+  },
+  "bonus": {
+    "id": "minecraft:blaze_powder"
+  },
+  "bonus_chance": 0.5
+}

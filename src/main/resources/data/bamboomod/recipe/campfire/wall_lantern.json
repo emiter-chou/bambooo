@@ -1,0 +1,17 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "I",
+    "L"
+  ],
+  "key": {
+    "I": "minecraft:iron_bars",
+    "L": "minecraft:lantern"
+  },
+  "result": {
+    "id": "bamboomod:wall_lantern"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

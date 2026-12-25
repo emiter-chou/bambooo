@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    " S ",
+    "S S",
+    " S "
+  ],
+  "key": {
+    "S": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "bamboomod:shuriken_iron",
+    "count": 16
+  },
+  "experience": 0.5,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

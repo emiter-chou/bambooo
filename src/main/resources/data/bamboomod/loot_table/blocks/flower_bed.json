@@ -9,7 +9,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "bamboomod:flower_bed"
+          "name": "minecraft:dirt"
         }
       ]
     }

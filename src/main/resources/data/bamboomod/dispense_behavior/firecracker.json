@@ -1,0 +1,13 @@
+[
+  {
+    "type": "minecraft:shoot_projectile",
+    "offset": [
+      0.0,
+      0.1,
+      0.0
+    ],
+    "scale": 0.7,
+    "power": 1.5,
+    "uncertainty": 1.0
+  }
+]

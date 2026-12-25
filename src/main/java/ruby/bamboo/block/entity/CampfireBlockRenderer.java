@@ -88,14 +88,7 @@ public class CampfireBlockRenderer implements BlockEntityRenderer<CampfireBlockE
         poseStack.translate(0.5D, 0.0D, 0.5D);
         poseStack.rotateDegrees(Axis.YP, state.rotate);
 
-        for (int i = 0; i < 7; i++) {
-            poseStack.pushPose();
-            poseStack.translate(0.0D, 1.0D / 16.0D, 0.0D);
-            poseStack.rotate(Axis.YP, WOOD_ROT_Y[i]);
-            poseStack.rotate(Axis.XP, WOOD_ROT_X[i]);
-            collector.submitModelPart(WOOD, poseStack, rt, light, overlay, null);
-            poseStack.popPose();
-        }
+        submitWood(poseStack, collector, light, overlay);
 
         switch (state.bakeType) {
             case ATHER -> {
@@ -135,5 +128,18 @@ public class CampfireBlockRenderer implements BlockEntityRenderer<CampfireBlockE
         }
 
         poseStack.popPose();
+    }
+
+    /** 柴堆，物品也用這個畫。 */
+    public static void submitWood(PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay) {
+        RenderType rt = RenderTypes.entityCutout(TEXTURE);
+        for (int i = 0; i < 7; i++) {
+            poseStack.pushPose();
+            poseStack.translate(0.0D, 1.0D / 16.0D, 0.0D);
+            poseStack.rotate(Axis.YP, WOOD_ROT_Y[i]);
+            poseStack.rotate(Axis.XP, WOOD_ROT_X[i]);
+            collector.submitModelPart(WOOD, poseStack, rt, light, overlay, null);
+            poseStack.popPose();
+        }
     }
 }

@@ -1,0 +1,52 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.002
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "minecraft:skeleton_skull"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.001
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "minecraft:wither_skeleton_skull"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

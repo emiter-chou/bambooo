@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    " BS",
+    "B S",
+    "B S"
+  ],
+  "key": {
+    "B": "#c:bamboo",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "bamboomod:bamboo_rod"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

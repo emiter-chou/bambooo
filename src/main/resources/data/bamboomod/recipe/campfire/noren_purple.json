@@ -1,0 +1,17 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "BBB",
+    "BBB"
+  ],
+  "key": {
+    "B": "minecraft:purple_wool"
+  },
+  "result": {
+    "id": "bamboomod:noren_purple",
+    "count": 8
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

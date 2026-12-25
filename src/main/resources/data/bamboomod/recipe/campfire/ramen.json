@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:bamboofood_men",
+    "bamboomod:bean",
+    "minecraft:water_bucket",
+    "minecraft:cod",
+    "minecraft:egg",
+    "bamboomod:seaweed",
+    "minecraft:porkchop"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_ramen"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

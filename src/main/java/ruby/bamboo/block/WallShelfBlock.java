@@ -99,37 +99,30 @@ public class WallShelfBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof WallShelfBlockEntity shelf)) {
+        if (held.isEmpty() || !(level.getBlockEntity(pos) instanceof WallShelfBlockEntity shelf)
+                || !shelf.getItem(resolveSlot(state, pos, hit)).isEmpty()) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        int slot = resolveSlot(state, pos, hit);
-        if (shelf.getItem(slot).isEmpty() && !held.isEmpty()) {
-            if (level.isClientSide()) {
-                return InteractionResult.SUCCESS;
-            }
-            ItemStack one = player.isCreative() ? held.copyWithCount(1) : held.split(1);
-            shelf.setItem(slot, one);
-            return InteractionResult.SUCCESS;
+        if (!level.isClientSide()) {
+            shelf.setItem(resolveSlot(state, pos, hit), player.isCreative() ? held.copyWithCount(1) : held.split(1));
         }
-        return InteractionResult.TRY_WITH_EMPTY_HAND;
+        return InteractionResult.SUCCESS;
     }
 
+    /** 該格有東西就取下（掉在原地；創造模式直接消失）。 */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof WallShelfBlockEntity shelf)) {
             return InteractionResult.PASS;
         }
         int slot = resolveSlot(state, pos, hit);
-        if (!shelf.getItem(slot).isEmpty()) {
-            if (level.isClientSide()) {
-                return InteractionResult.SUCCESS;
+        if (!level.isClientSide() && !shelf.getItem(slot).isEmpty()) {
+            ItemStack taken = shelf.getItem(slot);
+            shelf.setItem(slot, ItemStack.EMPTY);
+            if (!player.isCreative()) {
+                Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), taken);
             }
-            ItemStack taken = shelf.takeItem(slot);
-            if (!taken.isEmpty() && !player.getInventory().add(taken)) {
-                Containers.dropItemStack(level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, taken);
-            }
-            return InteractionResult.SUCCESS;
         }
-        return InteractionResult.PASS;
+        return InteractionResult.SUCCESS;
     }
 }

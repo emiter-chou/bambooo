@@ -1,5 +1,7 @@
 package ruby.bamboo.core.init;
 
+import net.minecraft.world.item.DoubleHighBlockItem;
+import ruby.bamboo.item.CutBlockItem;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.food.FoodProperties;
@@ -51,6 +53,10 @@ import ruby.bamboo.item.arrow.TorchArrowItem;
 
 public final class BambooItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(BambooMod.MOD_ID);
+
+    private static DeferredItem<DoubleHighBlockItem> doorItem(DeferredBlock<?> block) {
+        return ITEMS.registerItem(block.getId().getPath(), p -> new DoubleHighBlockItem(block.get(), p.useBlockDescriptionPrefix()));
+    }
 
     private static DeferredItem<BlockItem> blockItem(DeferredBlock<?> block) {
         return ITEMS.registerSimpleBlockItem(block);
@@ -194,14 +200,14 @@ public final class BambooItems {
     public static final DeferredItem<BlockItem> PADDY_FIELD = blockItem(BambooBlocks.PADDY_FIELD);
 
     // === Sliding Doors ===
-    public static final DeferredItem<BlockItem> HUSUMA = blockItem(BambooBlocks.HUSUMA);
-    public static final DeferredItem<BlockItem> SHOJI = blockItem(BambooBlocks.SHOJI);
-    public static final DeferredItem<BlockItem> SHOJI_YOKOGUMI = blockItem(BambooBlocks.SHOJI_YOKOGUMI);
-    public static final DeferredItem<BlockItem> SHOJI_TATEGUMI = blockItem(BambooBlocks.SHOJI_TATEGUMI);
-    public static final DeferredItem<BlockItem> GLASSDOOR = blockItem(BambooBlocks.GLASSDOOR);
-    public static final DeferredItem<BlockItem> GLASSDOOR_GRID = blockItem(BambooBlocks.GLASSDOOR_GRID);
-    public static final DeferredItem<BlockItem> SHOJI_YUKIMI = blockItem(BambooBlocks.SHOJI_YUKIMI);
-    public static final DeferredItem<BlockItem> AMADO = blockItem(BambooBlocks.AMADO);
+    public static final DeferredItem<DoubleHighBlockItem> HUSUMA = doorItem(BambooBlocks.HUSUMA);
+    public static final DeferredItem<DoubleHighBlockItem> SHOJI = doorItem(BambooBlocks.SHOJI);
+    public static final DeferredItem<DoubleHighBlockItem> SHOJI_YOKOGUMI = doorItem(BambooBlocks.SHOJI_YOKOGUMI);
+    public static final DeferredItem<DoubleHighBlockItem> SHOJI_TATEGUMI = doorItem(BambooBlocks.SHOJI_TATEGUMI);
+    public static final DeferredItem<DoubleHighBlockItem> GLASSDOOR = doorItem(BambooBlocks.GLASSDOOR);
+    public static final DeferredItem<DoubleHighBlockItem> GLASSDOOR_GRID = doorItem(BambooBlocks.GLASSDOOR_GRID);
+    public static final DeferredItem<DoubleHighBlockItem> SHOJI_YUKIMI = doorItem(BambooBlocks.SHOJI_YUKIMI);
+    public static final DeferredItem<DoubleHighBlockItem> AMADO = doorItem(BambooBlocks.AMADO);
 
     // === BlockEntity Blocks ===
     public static final DeferredItem<BlockItem> JPCHEST = blockItem(BambooBlocks.JPCHEST);
@@ -218,34 +224,35 @@ public final class BambooItems {
     public static final DeferredItem<BlockItem> FIREFLY_BOTTLE = blockItem(BambooBlocks.FIREFLY_BOTTLE);
     public static final DeferredItem<BlockItem> FISH_TRAP = blockItem(BambooBlocks.FISH_TRAP);
     public static final DeferredItem<BlockItem> SPRING_BLOCK = blockItem(BambooBlocks.SPRING_BLOCK);
-    public static final DeferredItem<BlockItem> MINIATURE = blockItem(BambooBlocks.MINIATURE);
-    public static final DeferredItem<BlockItem> CUT_BLOCK = blockItem(BambooBlocks.CUT_BLOCK);
+    public static final DeferredItem<ruby.bamboo.item.MiniatureItem> MINIATURE = ITEMS.registerItem("miniature", p -> new ruby.bamboo.item.MiniatureItem(BambooBlocks.MINIATURE.get(), p.useBlockDescriptionPrefix()));
+    public static final DeferredItem<CutBlockItem> CUT_BLOCK = ITEMS.registerItem(
+            "cut_block", p -> new CutBlockItem(BambooBlocks.CUT_BLOCK.get(), p.useBlockDescriptionPrefix()));
     public static final DeferredItem<GardenSpadeItem> GARDEN_SPADE = ITEMS.registerItem("garden_spade", GardenSpadeItem::new);
 
     // === Wave 3: Weapons, Tools, Projectiles, Zabutons & Accessories ===
-    public static final DeferredItem<FoldingFan> FOLDING_FAN = ITEMS.registerItem("foldingfan", FoldingFan::new);
+    public static final DeferredItem<FoldingFan> FOLDING_FAN = ITEMS.registerItem("foldingfan", p -> new FoldingFan(p.durability(100)));
     public static final DeferredItem<Sack> SACK = ITEMS.registerItem("sack", Sack::new);
     public static final DeferredItem<CommonKatana> COMMON_KATANA = ITEMS.registerItem("commonkatana", CommonKatana::new);
-    public static final DeferredItem<ShurikenItem> SHURIKEN_STONE = ITEMS.registerItem("shuriken_stone", p -> new ShurikenItem(p.stacksTo(64), 2.0F));
-    public static final DeferredItem<ShurikenItem> SHURIKEN_IRON = ITEMS.registerItem("shuriken_iron", p -> new ShurikenItem(p.stacksTo(64), 3.5F));
-    public static final DeferredItem<ShurikenItem> SHURIKEN_DIAMOND = ITEMS.registerItem("shuriken_diamond", p -> new ShurikenItem(p.stacksTo(64), 5.0F));
-    public static final DeferredItem<NinjaBraceletItem> NINJA_BRACELET = ITEMS.registerItem("ninja_bracelet", NinjaBraceletItem::new);
+    public static final DeferredItem<ShurikenItem> SHURIKEN_STONE = ITEMS.registerItem("shuriken_stone", p -> new ShurikenItem(ShurikenItem.Tier.STONE, p.stacksTo(64), 2.0F));
+    public static final DeferredItem<ShurikenItem> SHURIKEN_IRON = ITEMS.registerItem("shuriken_iron", p -> new ShurikenItem(ShurikenItem.Tier.IRON, p.stacksTo(64), 3.5F));
+    public static final DeferredItem<ShurikenItem> SHURIKEN_DIAMOND = ITEMS.registerItem("shuriken_diamond", p -> new ShurikenItem(ShurikenItem.Tier.DIAMOND, p.stacksTo(64), 5.0F));
+    public static final DeferredItem<NinjaBraceletItem> NINJA_BRACELET = ITEMS.registerItem("ninja_bracelet", p -> new NinjaBraceletItem(p.durability(384).enchantable(120)));
 
-    public static final DeferredItem<BambooBowItem> BAMBOO_BOW = ITEMS.registerItem("bamboobow", BambooBowItem::new);
+    public static final DeferredItem<BambooBowItem> BAMBOO_BOW = ITEMS.registerItem("bamboobow", p -> new BambooBowItem(p.durability(400)));
     public static final DeferredItem<BambooArrowItem> BAMBOO_ARROW = ITEMS.registerItem("bambooarrow", BambooArrowItem::new);
     public static final DeferredItem<TorchArrowItem> TORCH_ARROW = ITEMS.registerItem("torcharrow", TorchArrowItem::new);
     public static final DeferredItem<LightArrowItem> LIGHT_ARROW = ITEMS.registerItem("lightarrow", LightArrowItem::new);
     public static final DeferredItem<ExplodeArrowItem> EXPLODE_ARROW = ITEMS.registerItem("explodearrow", ExplodeArrowItem::new);
 
-    public static final DeferredItem<FirecrackerItem> FIRECRACKER_S = ITEMS.registerItem("firecracker_s", p -> new FirecrackerItem(FirecrackerItem.Type.S, p));
-    public static final DeferredItem<FirecrackerItem> FIRECRACKER_M = ITEMS.registerItem("firecracker_m", p -> new FirecrackerItem(FirecrackerItem.Type.M, p));
-    public static final DeferredItem<FirecrackerItem> FIRECRACKER_L = ITEMS.registerItem("firecracker_l", p -> new FirecrackerItem(FirecrackerItem.Type.L, p));
-    public static final DeferredItem<FirecrackerItem> FIRECRACKER_M_STICKY = ITEMS.registerItem("firecracker_m_sticky", p -> new FirecrackerItem(FirecrackerItem.Type.M_STICKY, p));
-    public static final DeferredItem<FirecrackerItem> FIRECRACKER_L_STICKY = ITEMS.registerItem("firecracker_l_sticky", p -> new FirecrackerItem(FirecrackerItem.Type.L_STICKY, p));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_S = ITEMS.registerItem("firecracker_s", p -> new FirecrackerItem(FirecrackerItem.Type.S, p.dispensed(FirecrackerItem.DISPENSE_BEHAVIOR)));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_M = ITEMS.registerItem("firecracker_m", p -> new FirecrackerItem(FirecrackerItem.Type.M, p.dispensed(FirecrackerItem.DISPENSE_BEHAVIOR)));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_L = ITEMS.registerItem("firecracker_l", p -> new FirecrackerItem(FirecrackerItem.Type.L, p.dispensed(FirecrackerItem.DISPENSE_BEHAVIOR)));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_M_STICKY = ITEMS.registerItem("firecracker_m_sticky", p -> new FirecrackerItem(FirecrackerItem.Type.M_STICKY, p.dispensed(FirecrackerItem.DISPENSE_BEHAVIOR)));
+    public static final DeferredItem<FirecrackerItem> FIRECRACKER_L_STICKY = ITEMS.registerItem("firecracker_l_sticky", p -> new FirecrackerItem(FirecrackerItem.Type.L_STICKY, p.dispensed(FirecrackerItem.DISPENSE_BEHAVIOR)));
 
-    public static final DeferredItem<ItemMagnetItem> ITEM_MAGNET = ITEMS.registerItem("item_magnet", ItemMagnetItem::new);
-    public static final DeferredItem<ClimbingClawItem> CLIMBING_CLAW = ITEMS.registerItem("climbing_claw", ClimbingClawItem::new);
-    public static final DeferredItem<WaterWalkerItem> WATER_WALKER = ITEMS.registerItem("water_walker", WaterWalkerItem::new);
+    public static final DeferredItem<ItemMagnetItem> ITEM_MAGNET = ITEMS.registerItem("item_magnet", p -> new ItemMagnetItem(p.stacksTo(1)));
+    public static final DeferredItem<ClimbingClawItem> CLIMBING_CLAW = ITEMS.registerItem("climbing_claw", p -> new ClimbingClawItem(p.stacksTo(1)));
+    public static final DeferredItem<WaterWalkerItem> WATER_WALKER = ITEMS.registerItem("water_walker", p -> new WaterWalkerItem(p.stacksTo(1)));
     public static final DeferredItem<MaidClothesItem> MAID_CLOTHES = ITEMS.registerItem("maid_clothes", MaidClothesItem::new);
 
     public static final List<DeferredItem<ZabutonItem>> ZABUTONS = registerZabutons();
@@ -299,39 +306,39 @@ public final class BambooItems {
     public static final DeferredItem<BlockItem> GACHA = blockItem(BambooBlocks.GACHA);
     public static final DeferredItem<BlockItem> GACHA_BLUE = blockItem(BambooBlocks.GACHA_BLUE);
     public static final DeferredItem<GachaCoinItem> GACHA_COIN = ITEMS.registerItem("gacha_coin", GachaCoinItem::new);
-    public static final DeferredItem<GachaCapsuleItem> GACHA_CAPSULE = ITEMS.registerItem("gacha_capsule", GachaCapsuleItem::new);
+    public static final DeferredItem<GachaCapsuleItem> GACHA_CAPSULE = ITEMS.registerItem("gacha_capsule", p -> new GachaCapsuleItem(p.stacksTo(16)));
 
-    public static final DeferredItem<BambooRodItem> BAMBOO_ROD = ITEMS.registerItem("bamboo_rod", BambooRodItem::new);
+    public static final DeferredItem<BambooRodItem> BAMBOO_ROD = ITEMS.registerItem("bamboo_rod", p -> new BambooRodItem(p.durability(64).enchantable(15)));
     public static final DeferredItem<FishingBaitItem> FISHING_BAIT = ITEMS.registerItem("fishing_bait", FishingBaitItem::new);
     public static final DeferredItem<LureItem> LURE_WOOD = ITEMS.registerItem("lure_wood", p -> new LureItem(p.durability(32), 2));
     public static final DeferredItem<LureItem> LURE_IRON = ITEMS.registerItem("lure_iron", p -> new LureItem(p.durability(64), 4));
     public static final DeferredItem<LureItem> LURE_DIAMOND = ITEMS.registerItem("lure_diamond", p -> new LureItem(p.durability(128), 6));
 
-    public static final DeferredItem<WishWandItem> WISH_WAND = ITEMS.registerItem("wish_wand", WishWandItem::new);
+    public static final DeferredItem<WishWandItem> WISH_WAND = ITEMS.registerItem("wish_wand", p -> new WishWandItem(p.durability(1)));
 
-    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL = ITEMS.registerItem("capsule_ball", p -> new CapsuleBallItem(CapsuleTier.N, p));
-    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL_R = ITEMS.registerItem("capsule_ball_r", p -> new CapsuleBallItem(CapsuleTier.R, p));
-    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL_SR = ITEMS.registerItem("capsule_ball_sr", p -> new CapsuleBallItem(CapsuleTier.SR, p));
-    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL_UR = ITEMS.registerItem("capsule_ball_ur", p -> new CapsuleBallItem(CapsuleTier.UR, p));
-    public static final DeferredItem<MonsterFigureItem> MONSTER_FIGURE = ITEMS.registerItem("monster_figure", MonsterFigureItem::new);
+    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL = ITEMS.registerItem("capsule_ball", p -> new CapsuleBallItem(CapsuleTier.N, p.stacksTo(16)));
+    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL_R = ITEMS.registerItem("capsule_ball_r", p -> new CapsuleBallItem(CapsuleTier.R, p.stacksTo(16)));
+    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL_SR = ITEMS.registerItem("capsule_ball_sr", p -> new CapsuleBallItem(CapsuleTier.SR, p.stacksTo(16)));
+    public static final DeferredItem<CapsuleBallItem> CAPSULE_BALL_UR = ITEMS.registerItem("capsule_ball_ur", p -> new CapsuleBallItem(CapsuleTier.UR, p.stacksTo(16)));
+    public static final DeferredItem<MonsterFigureItem> MONSTER_FIGURE = ITEMS.registerItem("monster_figure", p -> new MonsterFigureItem(p.stacksTo(1)));
 
     // === Wave 6: Skills & Status Book ===
-    public static final DeferredItem<StatusBookItem> STATUS_BOOK = ITEMS.registerItem("status_book", StatusBookItem::new);
+    public static final DeferredItem<StatusBookItem> STATUS_BOOK = ITEMS.registerItem("status_book", p -> new StatusBookItem(p.stacksTo(1)));
     public static final List<DeferredItem<SkillBookItem>> SKILL_BOOKS = registerSkillBooks();
 
     private static List<DeferredItem<SkillBookItem>> registerSkillBooks() {
         List<DeferredItem<SkillBookItem>> list = new ArrayList<>();
         for (SkillType type : SkillType.values()) {
-            list.add(ITEMS.registerItem("skill_book_" + type.getId(), p -> new SkillBookItem(type, p)));
+            list.add(ITEMS.registerItem("skill_book_" + type.getId(), p -> new SkillBookItem(type, p.durability(5))));
         }
         return List.copyOf(list);
     }
 
     // === Wave 7: Card Minigames ===
-    public static final DeferredItem<SolitaireItem> SOLITAIRE = ITEMS.registerItem("solitaire", SolitaireItem::new);
-    public static final DeferredItem<FreeCellItem> FREECELL = ITEMS.registerItem("freecell", FreeCellItem::new);
-    public static final DeferredItem<BlackjackItem> BLACKJACK = ITEMS.registerItem("blackjack", BlackjackItem::new);
-    public static final DeferredItem<DaifugoItem> DAIFUGO = ITEMS.registerItem("daifugo", DaifugoItem::new);
+    public static final DeferredItem<SolitaireItem> SOLITAIRE = ITEMS.registerItem("solitaire", p -> new SolitaireItem(p.stacksTo(1)));
+    public static final DeferredItem<FreeCellItem> FREECELL = ITEMS.registerItem("freecell", p -> new FreeCellItem(p.stacksTo(1)));
+    public static final DeferredItem<BlackjackItem> BLACKJACK = ITEMS.registerItem("blackjack", p -> new BlackjackItem(p.stacksTo(1)));
+    public static final DeferredItem<DaifugoItem> DAIFUGO = ITEMS.registerItem("daifugo", p -> new DaifugoItem(p.stacksTo(1)));
 
     private BambooItems() {
     }

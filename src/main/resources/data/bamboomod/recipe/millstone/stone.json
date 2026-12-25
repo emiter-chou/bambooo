@@ -1,0 +1,12 @@
+{
+  "type": "bamboomod:millstone",
+  "ingredient": "minecraft:stone",
+  "count": 1,
+  "result": {
+    "id": "minecraft:gravel"
+  },
+  "bonus": {
+    "id": "minecraft:sand"
+  },
+  "bonus_chance": 0.2
+}

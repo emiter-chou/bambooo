@@ -1,5 +1,9 @@
 package ruby.bamboo.entity;
 
+import ruby.bamboo.core.init.BambooEntities;
+import java.util.Optional;
+import java.util.List;
+import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -62,9 +66,33 @@ public class KakezikuEntity extends HangingEntity {
         return AABB.ofSize(center, xSize, height, zSize);
     }
 
+    /**
+     * 以點擊的方塊為頂端往下數牆面：三格高的掛軸需要三格牆，兩格的需要兩格。
+     * 從放得下而且不與其他掛飾重疊的圖案中隨機挑一張。
+     */
+    public static Optional<KakezikuEntity> create(Level level, BlockPos clicked, Direction face) {
+        int depth = 0;
+        while (depth < 3 && level.getBlockState(clicked.below(depth)).isFaceSturdy(level, clicked.below(depth), face)) {
+            depth++;
+        }
+        // 兩種高度的上緣都在錨點上方一格
+        BlockPos anchor = clicked.relative(face).below();
+        List<KakezikuEntity> fitting = new ArrayList<>();
+        for (KakezikuMotive motive : KakezikuMotive.values()) {
+            if (motive.sizeY / 16 <= depth) {
+                KakezikuEntity entity = new KakezikuEntity(BambooEntities.KAKEZIKU.get(), level, anchor, face, motive);
+                if (entity.survives() && level.noCollision(entity)) {
+                    fitting.add(entity);
+                }
+            }
+        }
+        return fitting.isEmpty() ? Optional.empty() : Optional.of(fitting.get(level.getRandom().nextInt(fitting.size())));
+    }
+
+    /** 牆被拆掉也不會掉落，只檢查有沒有和其他掛飾重疊。 */
     @Override
     public boolean survives() {
-        return !this.isRemoved();
+        return !this.isRemoved() && this.canCoexist(false);
     }
 
     @Override

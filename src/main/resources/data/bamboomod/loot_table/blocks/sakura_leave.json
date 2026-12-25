@@ -9,8 +9,23 @@
           "children": [
             {
               "type": "minecraft:item",
-              "condition": "minecraft:tool/can_silk_touch",
-              "name": "bamboomod:sakura_leave"
+              "condition": {
+                "type": "minecraft:any_of",
+                "terms": [
+                  "minecraft:tool/can_shear",
+                  "minecraft:tool/can_silk_touch"
+                ]
+              },
+              "name": "bamboomod:sakura_leave",
+              "modifier": [
+                {
+                  "type": "minecraft:copy_state",
+                  "block": "bamboomod:sakura_leave",
+                  "properties": [
+                    "color"
+                  ]
+                }
+              ]
             },
             {
               "type": "minecraft:item",

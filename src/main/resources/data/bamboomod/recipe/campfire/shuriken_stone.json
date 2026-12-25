@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    " S ",
+    "S S",
+    " S "
+  ],
+  "key": {
+    "S": "#c:cobblestones"
+  },
+  "result": {
+    "id": "bamboomod:shuriken_stone",
+    "count": 4
+  },
+  "experience": 0.2,
+  "cookingtime": 100,
+  "fuel_cost": 100
+}

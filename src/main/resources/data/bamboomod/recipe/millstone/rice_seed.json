@@ -1,0 +1,8 @@
+{
+  "type": "bamboomod:millstone",
+  "ingredient": "bamboomod:riceseed",
+  "count": 4,
+  "result": {
+    "id": "bamboomod:rawrice"
+  }
+}

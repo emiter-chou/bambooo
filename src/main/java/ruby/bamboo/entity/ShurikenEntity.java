@@ -1,98 +1,415 @@
 package ruby.bamboo.entity;
 
-import net.minecraft.server.level.ServerLevel;
+import ruby.bamboo.util.BlockSounds;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import java.util.List;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import ruby.bamboo.core.init.BambooEntities;
 import ruby.bamboo.core.init.BambooItems;
+import ruby.bamboo.item.ShurikenItem;
 
-public class ShurikenEntity extends ThrowableItemProjectile {
-    private float damage = 2.0F;
-    private int poisonLevel = 0;
-    private int critLevel = 0;
-    private int pickpocketLevel = 0;
+/**
+ * 手裏剣エンティティ (sakura ShurikenEntity の 1.20.1 移植)。
+ * AbstractArrow 継承、無重力+手動降下、回転、追尾、多段、毒/炎等。
+ */
+public class ShurikenEntity extends AbstractArrow {
+
+    private static final EntityDataAccessor<ItemStack> ITEMSTACK = SynchedEntityData.defineId(ShurikenEntity.class, EntityDataSerializers.ITEM_STACK);
+
+    private int timer = 0;
+    public float xAngle = this.random.nextFloat() * 90 - 45;
+
+    private final Set<MobEffectInstance> customPotionEffects = new HashSet<>();
+
+    // infinity tier: 0 none, 1 stone, 2 iron, 3 diamond
+    private int infinity = 0;
+    private static final int STONE = 1;
+    private static final int IRON = 2;
+    private static final int DIAMOND = 3;
+
+    private boolean isReturn = false;
+    private double bonusDamage = 0.0D;
+    private int multiThrow = 0;
+    private float velocity;
+    private float inaccuracy;
+    private int snipeLevel = 0;
 
     public ShurikenEntity(EntityType<? extends ShurikenEntity> type, Level level) {
         super(type, level);
+        this.setNoGravity(true);
     }
 
-    public ShurikenEntity(Level level, LivingEntity owner, ItemStack stack, float damage) {
-        super(BambooEntities.SHURIKEN.get(), owner, level, stack);
-        this.damage = damage;
-    }
-
-    public void setEnchantLevels(int poisonLevel, int critLevel, int pickpocketLevel) {
-        this.poisonLevel = poisonLevel;
-        this.critLevel = critLevel;
-        this.pickpocketLevel = pickpocketLevel;
+    public ShurikenEntity(Level level, LivingEntity shooter) {
+        super(BambooEntities.SHURIKEN.get(), shooter, level, new ItemStack(BambooItems.SHURIKEN_STONE.get()), null);
+        this.setNoGravity(true);
     }
 
     @Override
-    protected Item getDefaultItem() {
-        return BambooItems.SHURIKEN_STONE.get();
+    public void shootFromRotation(Entity shooter, float pitch, float yaw, float p_184547_4_, float velocity, float inaccuracy) {
+        super.shootFromRotation(shooter, pitch, yaw, p_184547_4_, velocity, inaccuracy);
+        this.velocity = velocity;
+        this.inaccuracy = inaccuracy;
+        // クリティカルのパーティクルが邪魔なので少し下げと補正 (sakura)
+        this.setPos(this.getX(), this.getY() - 0.25D, this.getZ());
+        this.setDeltaMovement(this.getDeltaMovement().add(0, 0.05, 0));
     }
 
     @Override
-    protected void onHitEntity(EntityHitResult result) {
-        super.onHitEntity(result);
-        Entity target = result.getEntity();
-        if (this.level() instanceof ServerLevel sl) {
-            float dmg = this.damage;
-            if (this.critLevel > 0 && this.random.nextFloat() < 0.15F * this.critLevel) {
-                dmg *= 1.5F;
-            }
-            target.hurtServer(sl, this.damageSources().thrown(this, this.getOwner()), dmg);
-            if (target instanceof LivingEntity living) {
-                if (this.poisonLevel > 0) {
-                    living.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * this.poisonLevel, Math.max(0, this.poisonLevel - 1)));
-                }
-                if (this.pickpocketLevel > 0 && this.random.nextFloat() < 0.10F * this.pickpocketLevel) {
-                    ItemStack loot = this.random.nextBoolean() ? new ItemStack(Items.GOLD_NUGGET) : new ItemStack(Items.EMERALD);
-                    living.spawnAtLocation(sl, loot);
-                }
-            }
-        }
-        if (!this.level().isClientSide()) {
-            this.discard();
-        }
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ITEMSTACK, ItemStack.EMPTY);
     }
 
     @Override
     protected void onHitBlock(BlockHitResult result) {
-        super.onHitBlock(result);
+        BlockPos blockPos = result.getBlockPos();
+        BlockState state = this.level().getBlockState(blockPos);
+        Vec3 vec3d = result.getLocation().subtract(this.getX(), this.getY(), this.getZ());
+        if (vec3d.lengthSqr() < 1.0E-12) {
+            // 命中点と現在点が一致 (形状境界での接触等): 正規化NaNを避けその場で停止
+            this.setDeltaMovement(Vec3.ZERO);
+        } else {
+            this.setDeltaMovement(vec3d);
+            Vec3 vec3d1 = vec3d.normalize().scale(0.05D);
+            this.setPos(this.getX() - vec3d1.x, this.getY() - vec3d1.y, this.getZ() - vec3d1.z);
+        }
+        this.playSound(BlockSounds.hit(this.level(), blockPos, state), 1.0F, 1.2F / (this.random.nextFloat() * 0.2F + 0.9F));
+        this.setInGround(true);
+        this.shakeTime = 7;
+        this.setCritArrow(false);
+        this.setSoundEvent(SoundEvents.ARROW_HIT);
+        state.onProjectileHit(this.level(), state, result, this);
+    }
+
+    @Override
+    protected void onHitEntity(EntityHitResult result) {
         if (!this.level().isClientSide()) {
-            this.spawnAtLocation((ServerLevel) this.level(), this.getItem().copy());
-            this.discard();
+            Entity target = result.getEntity();
+            Entity shooter = this.getOwner();
+            if (this.multiThrow > 0) {
+                this.multiThrow();
+            }
+            if (this.multiThrow < 0) {
+                if (target instanceof LivingEntity le) {
+                    le.setInvulnerableTime(0);
+                }
+            }
+            ItemStack arrowStack = this.getShurikenStack();
+            float dmg = 2.0F;
+            if (arrowStack.getItem() instanceof ShurikenItem shuriken) {
+                dmg = shuriken.getAttackDamage(arrowStack);
+            }
+            if (this.isCritArrow()) {
+                dmg *= 1.5F;
+            }
+            dmg += (float) this.bonusDamage;
+
+            if (target.hurtOrSimulate(this.damageSources().arrow(this, shooter != null ? shooter : this), dmg)) {
+                if (shooter instanceof LivingEntity livingShooter) {
+                    livingShooter.setLastHurtMob(target);
+                }
+                if (this.isOnFire() && !(target instanceof Enderman)) {
+                    target.igniteForSeconds(5);
+                }
+                if (target instanceof LivingEntity livingTarget && !this.customPotionEffects.isEmpty()) {
+                    for (MobEffectInstance eff : this.customPotionEffects) {
+                        livingTarget.addEffect(new MobEffectInstance(eff));
+                    }
+                }
+                this.discard();
+            }
         }
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        super.addAdditionalSaveData(output);
-        output.putFloat("damage", this.damage);
-        output.putInt("poisonLevel", this.poisonLevel);
-        output.putInt("critLevel", this.critLevel);
-        output.putInt("pickpocketLevel", this.pickpocketLevel);
+    public void tick() {
+        this.multiThrow();
+
+        this.timer++;
+        float tempPitch = this.getXRot();
+        float tempYaw = this.getYRot();
+        super.tick();
+        this.setXRot(tempPitch);
+        this.setYRot(tempYaw);
+        this.xRotO = tempPitch;
+        this.yRotO = tempYaw;
+
+        if (!this.isInGround()) {
+            this.setXRot(this.getXRot() - 36);
+        } else {
+            if (!this.level().isClientSide()) {
+                if (this.isReturn && this.getOwner() instanceof Player p) {
+                    this.playerTouch(p);
+                }
+            }
+        }
+        // 重力手動
+        Vec3 motion = this.getDeltaMovement();
+        this.setDeltaMovement(motion.x, motion.y - 0.03, motion.z);
+
+        // snipe追尾 (lv1-3、lvあたり0.3ブロック補正を拡張、エイムアシスト強化)
+        if (this.snipeLevel > 0 && !this.isInGround()) {
+            LivingEntity target = findSnipeTarget();
+            if (target != null) {
+                Vec3 toTarget = target.position().add(0, target.getEyeHeight() * 0.5, 0).subtract(this.position()).normalize();
+                Vec3 cur = this.getDeltaMovement().normalize();
+                // 旧 0.02*lv は弱すぎたため 0.10~0.18 に強化 (約5倍)
+                double lerp = 0.10 + (this.snipeLevel - 1) * 0.04; // lv1:0.10, lv2:0.14, lv3:0.18
+                Vec3 blended = cur.lerp(toTarget, lerp).normalize();
+                double speed = this.getDeltaMovement().length();
+                this.setDeltaMovement(blended.scale(speed));
+            }
+        }
+    }
+
+    private LivingEntity findSnipeTarget() {
+        Entity owner = this.getOwner();
+        if (owner == null) return null;
+        // 半径24に拡張、前方かつ横ズレが threshold 以内の最も近いLivingを優先
+        double range = 24.0;
+        var aabb = this.getBoundingBox().inflate(range);
+        LivingEntity best = null;
+        double bestLateral = Double.MAX_VALUE;
+        double bestDist = Double.MAX_VALUE;
+        for (LivingEntity e : this.level().getEntitiesOfClass(LivingEntity.class, aabb, e2 -> e2 != owner && e2.isAlive() && !e2.isSpectator())) {
+            Vec3 toE = e.position().add(0, e.getEyeHeight() * 0.5, 0).subtract(this.position());
+            double distSqr = this.distanceToSqr(e);
+            // 前方判定: 内積が正 (=前方) かつ沿い距離が range 以内
+            Vec3 dir = this.getDeltaMovement().normalize();
+            double dot = toE.normalize().dot(dir);
+            if (dot <= 0) continue; // 後方は除外
+            // 横ズレ = |toE x dir| (dirは正規化)
+            double lateral = toE.cross(dir).length();
+            // 沿い距離 = toE・dir
+            double forward = toE.dot(dir);
+            if (forward < 0 || forward > range) continue;
+            // しきい値: lv1:1.5, lv2:2.5, lv3:3.5 ブロック（旧0.3/lvでは狭すぎ）
+            // 10ブロック先で 8.5°/14°/19° 相当、体感しやすい範囲
+            double threshold = 1.5 + (this.snipeLevel - 1) * 1.0;
+            if (lateral > threshold) continue;
+            // 横ズレが小さいものを優先、同点なら距離が近いもの
+            if (lateral < bestLateral - 0.1 || (Math.abs(lateral - bestLateral) < 0.1 && distSqr < bestDist)) {
+                best = e;
+                bestLateral = lateral;
+                bestDist = distSqr;
+            }
+        }
+        return best;
+    }
+
+    private void multiThrow() {
+        if (!this.level().isClientSide()) {
+            if (this.timer % 3 == 1) {
+                if (this.multiThrow > 0) {
+                    Entity shooter = this.getOwner();
+                    if (shooter instanceof LivingEntity livingShooter) {
+                        ItemStack stack = this.pickupInventoryShuriken();
+                        if (!stack.isEmpty()) {
+                            ShurikenEntity entity = new ShurikenEntity(this.level(), livingShooter);
+                            entity.setItemStack(stack);
+                            entity.shootFromRotation(shooter, shooter.getXRot(), shooter.getYRot(), 0, this.velocity, this.inaccuracy);
+                            entity.multiThrow = --this.multiThrow != 0 ? this.multiThrow : -1;
+                            entity.pickup = this.pickup;
+                            entity.infinity = this.infinity;
+                            entity.setCritArrow(this.isCritArrow());
+                            entity.setEffects(this.customPotionEffects);
+                            entity.setIsReturn(this.isReturn);
+                            entity.setSnipeLevel(this.snipeLevel);
+                            entity.setBaseDamage(this.bonusDamage * 0.7D);
+                            if (this.isOnFire()) entity.igniteForSeconds(100);
+                            this.level().addFreshEntity(entity);
+                            this.level().playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (this.random.nextFloat() * 0.4F + 0.8F));
+                            this.multiThrow = -1;
+                        } else {
+                            this.multiThrow = 0;
+                        }
+                    } else {
+                        this.multiThrow = 0;
+                    }
+                }
+            }
+        }
+    }
+    private ItemStack pickupInventoryShuriken() {
+        if (this.infinity > 0) {
+            if (this.infinity == DIAMOND) return new ItemStack(BambooItems.SHURIKEN_DIAMOND.get());
+            if (this.infinity == IRON) return new ItemStack(BambooItems.SHURIKEN_IRON.get());
+            return new ItemStack(BambooItems.SHURIKEN_STONE.get());
+        }
+        if (this.getOwner() instanceof Player player) {
+            for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
+                if (!s.isEmpty() && s.getItem() instanceof ShurikenItem) {
+                    if (player.getAbilities().instabuild) {
+                        return s.copyWithCount(1);
+                    }
+                    if (this.isNoPickup()) {
+                        ItemStack copy = s.copy();
+                        copy.setCount(1);
+                        return copy;
+                    } else {
+                        return s.split(1);
+                    }
+                }
+            }
+            for (ItemStack s : List.of(player.getOffhandItem())) {
+                if (!s.isEmpty() && s.getItem() instanceof ShurikenItem) {
+                    if (player.getAbilities().instabuild) return s.copyWithCount(1);
+                    if (this.isNoPickup()) {
+                        ItemStack copy = s.copy(); copy.setCount(1); return copy;
+                    } else return s.split(1);
+                }
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        super.readAdditionalSaveData(input);
-        this.damage = input.getFloatOr("damage", 2.0F);
-        this.poisonLevel = input.getIntOr("poisonLevel", 0);
-        this.critLevel = input.getIntOr("critLevel", 0);
-        this.pickpocketLevel = input.getIntOr("pickpocketLevel", 0);
+    public boolean isNoGravity() {
+        return true;
+    }
+
+    @Override
+    public void playerTouch(Player player) {
+        if (!this.level().isClientSide() && (this.isInGround() || this.isNoPhysics()) && this.shakeTime <= 0) {
+            boolean flag = this.pickup == Pickup.ALLOWED || this.pickup == Pickup.CREATIVE_ONLY && player.getAbilities().instabuild || this.isNoPhysics() && this.getOwner() != null && this.getOwner().getUUID().equals(player.getUUID());
+            if (!player.getAbilities().instabuild && !this.isNoPickup()) {
+                if (this.pickup == Pickup.ALLOWED && !player.getInventory().add(this.getPickupItem())) {
+                    flag = false;
+                }
+            } else {
+                flag = true;
+            }
+            if (flag) {
+                player.take(this, 1);
+                this.discard();
+            } else if (this.isReturn) {
+                this.discard();
+            }
+        }
+    }
+
+    @Override
+    public void addAdditionalSaveData(ValueOutput tag) {
+        super.addAdditionalSaveData(tag);
+        tag.store("ShurikenItem", ItemStack.OPTIONAL_CODEC, this.getShurikenStack());
+        tag.store("CustomPotionEffects", MobEffectInstance.CODEC.listOf(), List.copyOf(this.customPotionEffects));
+        tag.putInt("infinity", this.infinity);
+        tag.putInt("multiThrow", this.multiThrow);
+        tag.putBoolean("isReturn", this.isReturn);
+        tag.putFloat("velocity", this.velocity);
+        tag.putFloat("inaccuracy", this.inaccuracy);
+        tag.putInt("timer", this.timer);
+        tag.putInt("snipeLevel", this.snipeLevel);
+    }
+
+    @Override
+    public void readAdditionalSaveData(ValueInput tag) {
+        super.readAdditionalSaveData(tag);
+        this.setItemStack(tag.read("ShurikenItem", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
+        this.setEffects(tag.read("CustomPotionEffects", MobEffectInstance.CODEC.listOf()).orElse(List.of()));
+        this.infinity = tag.getIntOr("infinity", 0);
+        this.multiThrow = tag.getIntOr("multiThrow", 0);
+        this.isReturn = tag.getBooleanOr("isReturn", false);
+        this.velocity = tag.getFloatOr("velocity", 0.0F);
+        this.inaccuracy = tag.getFloatOr("inaccuracy", 0.0F);
+        this.timer = tag.getIntOr("timer", 0);
+        this.snipeLevel = tag.getIntOr("snipeLevel", 0);
+    }
+
+    @Override
+    protected ItemStack getPickupItem() {
+        ItemStack stack = this.getShurikenStack();
+        return stack.isEmpty() ? new ItemStack(BambooItems.SHURIKEN_STONE.get()) : stack;
+    }
+
+    @Override
+    protected ItemStack getDefaultPickupItem() {
+        return new ItemStack(BambooItems.SHURIKEN_STONE.get());
+    }
+
+    @Override
+    public void setBaseDamage(double damage) {
+        super.setBaseDamage(damage);
+        this.bonusDamage = damage;
+    }
+
+    private ItemStack getShurikenStack() {
+        return this.entityData.get(ITEMSTACK);
+    }
+
+    public void setItemStack(ItemStack stack) {
+        if (stack.getItem() != this.getShurikenStack().getItem() || !stack.isComponentsPatchEmpty()) {
+            ItemStack copy = stack.copy();
+            copy.setCount(1);
+            this.entityData.set(ITEMSTACK, copy);
+        }
+    }
+
+    public ItemStack getItem() {
+        ItemStack stack = this.getShurikenStack();
+        return stack.isEmpty() ? new ItemStack(BambooItems.SHURIKEN_STONE.get()) : stack;
+    }
+
+    public void setMultiThrow(int lvl) {
+        this.multiThrow = lvl;
+    }
+
+    public void addEffect(MobEffectInstance eff) {
+        this.customPotionEffects.add(eff);
+    }
+
+    public void setEffects(Collection<MobEffectInstance> effects) {
+        this.customPotionEffects.clear();
+        this.customPotionEffects.addAll(effects);
+    }
+
+    public Set<MobEffectInstance> getEffects() {
+        return this.customPotionEffects;
+    }
+
+    public void setIsReturn(boolean v) {
+        this.isReturn = v;
+    }
+
+    public void setInfinity(ShurikenItem.Tier tier) {
+        if (tier == ShurikenItem.Tier.STONE) this.infinity = STONE;
+        else if (tier == ShurikenItem.Tier.IRON) this.infinity = IRON;
+        else if (tier == ShurikenItem.Tier.DIAMOND) this.infinity = DIAMOND;
+        else this.infinity = 0;
+    }
+
+    public void setSnipeLevel(int lv) { this.snipeLevel = lv; }
+    public int getSnipeLevel() { return this.snipeLevel; }
+
+    public void setNonPickup() {
+        this.pickup = Pickup.DISALLOWED;
+    }
+
+    public boolean isNoPickup() {
+        return this.pickup == Pickup.DISALLOWED;
     }
 }

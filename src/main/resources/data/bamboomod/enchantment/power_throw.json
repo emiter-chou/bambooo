@@ -5,8 +5,16 @@
   "supported_items": "#bamboomod:bracelet_enchantable",
   "weight": 10,
   "max_level": 5,
-  "min_cost": { "base": 1, "per_level_above_first": 10 },
-  "max_cost": { "base": 21, "per_level_above_first": 10 },
-  "anvil_cost": 2,
-  "slots": ["mainhand"]
+  "min_cost": {
+    "base": 5,
+    "per_level_above_first": 18
+  },
+  "max_cost": {
+    "base": 22,
+    "per_level_above_first": 18
+  },
+  "anvil_cost": 1,
+  "slots": [
+    "mainhand"
+  ]
 }

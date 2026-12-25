@@ -1,5 +1,6 @@
 package ruby.bamboo.core.init;
 
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -64,31 +65,51 @@ public final class BambooBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(BambooMod.MOD_ID);
 
     private static BlockBehaviour.Properties wood() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(2.0F, 3.0F);
+        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(2.0F);
     }
 
     private static BlockBehaviour.Properties woodColor(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).sound(BlockSoundSets.WOOD).strength(1.0F, 3.0F);
     }
 
-    private static BlockBehaviour.Properties stone() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(BlockSoundSets.STONE).strength(1.5F, 6.0F);
+    /** 建材：好挖，但很耐爆炸。 */
+    private static BlockBehaviour.Properties stone(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).sound(BlockSoundSets.STONE).strength(0.5F, 300.0F);
     }
 
     private static BlockBehaviour.Properties brick(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).sound(BlockSoundSets.STONE).strength(1.5F, 6.0F).requiresCorrectToolForDrops();
     }
 
-    private static BlockBehaviour.Properties kayaProps() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).sound(BlockSoundSets.GRASS).strength(0.6F, 1.0F);
+    /** 建材的半磚和樓梯。 */
+    private static BlockBehaviour.Properties stoneShape(MapColor color) {
+        return stone(color).instrument(NoteBlockInstrument.BASEDRUM);
     }
 
     private static BlockBehaviour.Properties waraProps() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).sound(BlockSoundSets.GRASS).strength(0.5F, 300.0F);
     }
 
+    private static BlockBehaviour.Properties tatamiSlab(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).sound(BlockSoundSets.GRASS).strength(0.5F);
+    }
+
+    /** 木板一族，比原版木板脆弱。 */
+    private static BlockBehaviour.Properties planks(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).sound(BlockSoundSets.WOOD).strength(0.2F, 1.0F);
+    }
+
+    private static BlockBehaviour.Properties pane() {
+        return BlockBehaviour.Properties.of().sound(BlockSoundSets.BAMBOO_WOOD).strength(0.3F).noOcclusion();
+    }
+
+    private static BlockBehaviour.Properties mill() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(1.0F).noOcclusion()
+                .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false);
+    }
+
     private static BlockBehaviour.Properties tatamiProps() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).sound(BlockSoundSets.GRASS).strength(0.6F, 1.0F);
+        return BlockBehaviour.Properties.of().sound(BlockSoundSets.GRASS).strength(0.5F).noOcclusion();
     }
 
     private static BlockBehaviour.Properties slideDoorProps(boolean glass) {
@@ -101,10 +122,10 @@ public final class BambooBlocks {
                 .isViewBlocking((s, l, p, a) -> false);
     }
 
-    private static BlockBehaviour.Properties leafProps(MapColor color) {
+    private static BlockBehaviour.Properties leafProps() {
         return BlockBehaviour.Properties.of()
-                .mapColor(color)
-                .sound(BlockSoundSets.CHERRY_LEAVES)
+                .mapColor(MapColor.PLANT)
+                .sound(BlockSoundSets.GRASS)
                 .strength(0.2F)
                 .randomTicks()
                 .noOcclusion()
@@ -117,7 +138,7 @@ public final class BambooBlocks {
     private static BlockBehaviour.Properties saplingProps() {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.PLANT)
-                .sound(BlockSoundSets.CHERRY_SAPLING)
+                .sound(BlockSoundSets.GRASS)
                 .noCollision()
                 .randomTicks()
                 .instabreak()
@@ -147,77 +168,78 @@ public final class BambooBlocks {
     private static Supplier<BlockBehaviour.Properties> oreProps(boolean deepslate) {
         return () -> BlockBehaviour.Properties.of()
                 .mapColor(deepslate ? MapColor.DEEPSLATE : MapColor.STONE)
+                .instrument(NoteBlockInstrument.BASEDRUM)
                 .sound(deepslate ? BlockSoundSets.DEEPSLATE : BlockSoundSets.STONE)
                 .strength(deepslate ? 4.5F : 3.0F, 3.0F)
                 .requiresCorrectToolForDrops();
     }
 
     // === Building Blocks & Slabs (Stage 5 MVP) ===
-    public static final DeferredBlock<Block> PLASTER = BLOCKS.registerSimpleBlock("plaster", BambooBlocks::stone);
-    public static final DeferredBlock<Block> NAMAKO = BLOCKS.registerSimpleBlock("namako", BambooBlocks::stone);
-    public static final DeferredBlock<Block> CHECKERED_OAK = BLOCKS.registerSimpleBlock("checkered_oak", BambooBlocks::wood);
-    public static final DeferredBlock<Block> CHECKERED_PINE = BLOCKS.registerSimpleBlock("checkered_pine", BambooBlocks::wood);
-    public static final DeferredBlock<Block> CHECKERED_BIRCH = BLOCKS.registerSimpleBlock("checkered_birch", BambooBlocks::wood);
-    public static final DeferredBlock<Block> KAWARA = BLOCKS.registerSimpleBlock("kawara", BambooBlocks::stone);
-    public static final DeferredBlock<Block> KAYA = BLOCKS.registerSimpleBlock("kaya", BambooBlocks::kayaProps);
-    public static final DeferredBlock<RotatedPillarBlock> SAKURA_PLANKS = BLOCKS.registerBlock("sakura_planks", RotatedPillarBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<Block> PLASTER = BLOCKS.registerSimpleBlock("plaster", () -> stone(MapColor.QUARTZ));
+    public static final DeferredBlock<Block> NAMAKO = BLOCKS.registerSimpleBlock("namako", () -> stone(MapColor.DEEPSLATE));
+    public static final DeferredBlock<Block> CHECKERED_OAK = BLOCKS.registerSimpleBlock("checkered_oak", () -> woodColor(MapColor.WOOD));
+    public static final DeferredBlock<Block> CHECKERED_PINE = BLOCKS.registerSimpleBlock("checkered_pine", () -> woodColor(MapColor.TERRACOTTA_BROWN));
+    public static final DeferredBlock<Block> CHECKERED_BIRCH = BLOCKS.registerSimpleBlock("checkered_birch", () -> woodColor(MapColor.SAND));
+    public static final DeferredBlock<Block> KAWARA = BLOCKS.registerSimpleBlock("kawara", () -> stone(MapColor.COLOR_GRAY));
+    public static final DeferredBlock<Block> KAYA = BLOCKS.registerSimpleBlock("kaya", () -> stone(MapColor.COLOR_BROWN));
+    public static final DeferredBlock<RotatedPillarBlock> SAKURA_PLANKS = BLOCKS.registerBlock("sakura_planks", RotatedPillarBlock::new, () -> planks(MapColor.COLOR_PINK));
     public static final DeferredBlock<Block> YOROIITA = BLOCKS.registerSimpleBlock("yoroiita", BambooBlocks::wood);
 
-    public static final DeferredBlock<SlabBlock> PLASTER_SLAB = BLOCKS.registerBlock("plaster_slab", SlabBlock::new, BambooBlocks::stone);
-    public static final DeferredBlock<SlabBlock> NAMAKO_SLAB = BLOCKS.registerBlock("namako_slab", SlabBlock::new, BambooBlocks::stone);
-    public static final DeferredBlock<SlabBlock> CHECKERED_OAK_SLAB = BLOCKS.registerBlock("checkered_oak_slab", SlabBlock::new, BambooBlocks::wood);
-    public static final DeferredBlock<SlabBlock> CHECKERED_PINE_SLAB = BLOCKS.registerBlock("checkered_pine_slab", SlabBlock::new, BambooBlocks::wood);
-    public static final DeferredBlock<SlabBlock> CHECKERED_BIRCH_SLAB = BLOCKS.registerBlock("checkered_birch_slab", SlabBlock::new, BambooBlocks::wood);
-    public static final DeferredBlock<SlabBlock> KAWARA_SLAB = BLOCKS.registerBlock("kawara_slab", SlabBlock::new, BambooBlocks::stone);
-    public static final DeferredBlock<SlabBlock> KAYA_SLAB = BLOCKS.registerBlock("kaya_slab", SlabBlock::new, BambooBlocks::kayaProps);
-    public static final DeferredBlock<SlabBlock> SAKURA_SLAB = BLOCKS.registerBlock("sakura_slab", SlabBlock::new, BambooBlocks::wood);
+    public static final DeferredBlock<SlabBlock> PLASTER_SLAB = BLOCKS.registerBlock("plaster_slab", SlabBlock::new, () -> stoneShape(MapColor.QUARTZ));
+    public static final DeferredBlock<SlabBlock> NAMAKO_SLAB = BLOCKS.registerBlock("namako_slab", SlabBlock::new, () -> stoneShape(MapColor.DEEPSLATE));
+    public static final DeferredBlock<SlabBlock> CHECKERED_OAK_SLAB = BLOCKS.registerBlock("checkered_oak_slab", SlabBlock::new, () -> woodColor(MapColor.WOOD));
+    public static final DeferredBlock<SlabBlock> CHECKERED_PINE_SLAB = BLOCKS.registerBlock("checkered_pine_slab", SlabBlock::new, () -> woodColor(MapColor.TERRACOTTA_BROWN));
+    public static final DeferredBlock<SlabBlock> CHECKERED_BIRCH_SLAB = BLOCKS.registerBlock("checkered_birch_slab", SlabBlock::new, () -> woodColor(MapColor.SAND));
+    public static final DeferredBlock<SlabBlock> KAWARA_SLAB = BLOCKS.registerBlock("kawara_slab", SlabBlock::new, () -> stoneShape(MapColor.COLOR_GRAY));
+    public static final DeferredBlock<SlabBlock> KAYA_SLAB = BLOCKS.registerBlock("kaya_slab", SlabBlock::new, () -> stoneShape(MapColor.COLOR_BROWN));
+    public static final DeferredBlock<SlabBlock> SAKURA_SLAB = BLOCKS.registerBlock("sakura_slab", SlabBlock::new, () -> wood().mapColor(MapColor.COLOR_PINK));
     public static final DeferredBlock<SlabBlock> YOROIITA_SLAB = BLOCKS.registerBlock("yoroiita_slab", SlabBlock::new, BambooBlocks::wood);
 
     public static final DeferredBlock<StairBlock> KAYA_STAIRS = BLOCKS.registerBlock(
-            "kaya_stairs", p -> new StairBlock(KAYA.get().defaultBlockState(), p), BambooBlocks::kayaProps);
+            "kaya_stairs", p -> new StairBlock(KAYA.get().defaultBlockState(), p), () -> stoneShape(MapColor.COLOR_BROWN));
     public static final DeferredBlock<CarpetBlock> DECO_CARPET = BLOCKS.registerBlock(
             "deco_carpet", CarpetBlock::new,
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).sound(BlockSoundSets.GRASS).strength(0.2F).noOcclusion());
 
     // === Wave 1: Additional Deco Blocks, Slabs & Stairs ===
-    public static final DeferredBlock<Block> WARA = BLOCKS.registerSimpleBlock("wara", BambooBlocks::waraProps);
-    public static final DeferredBlock<SlabBlock> WARA_SLAB = BLOCKS.registerBlock("wara_slab", SlabBlock::new, BambooBlocks::waraProps);
+    public static final DeferredBlock<Block> WARA = BLOCKS.registerSimpleBlock("wara", () -> stone(MapColor.COLOR_YELLOW));
+    public static final DeferredBlock<SlabBlock> WARA_SLAB = BLOCKS.registerBlock("wara_slab", SlabBlock::new, () -> stoneShape(MapColor.COLOR_YELLOW));
     public static final DeferredBlock<StairBlock> WARA_STAIRS = BLOCKS.registerBlock(
-            "wara_stairs", p -> new StairBlock(WARA.get().defaultBlockState(), p), BambooBlocks::waraProps);
+            "wara_stairs", p -> new StairBlock(WARA.get().defaultBlockState(), p), () -> stoneShape(MapColor.COLOR_YELLOW));
 
     public static final DeferredBlock<Block> STRAW_BLOCK = BLOCKS.registerSimpleBlock("straw_block", BambooBlocks::waraProps);
     public static final DeferredBlock<SlabBlock> STRAW_SLAB = BLOCKS.registerBlock("straw_slab", SlabBlock::new, BambooBlocks::waraProps);
     public static final DeferredBlock<StairBlock> STRAW_STAIRS = BLOCKS.registerBlock(
             "straw_stairs", p -> new StairBlock(STRAW_BLOCK.get().defaultBlockState(), p), BambooBlocks::waraProps);
 
-    public static final DeferredBlock<Block> CBIRCH = BLOCKS.registerSimpleBlock("cbirch", () -> woodColor(MapColor.SAND));
-    public static final DeferredBlock<SlabBlock> CBIRCH_SLAB = BLOCKS.registerBlock("cbirch_slab", SlabBlock::new, () -> woodColor(MapColor.SAND));
+    public static final DeferredBlock<Block> CBIRCH = BLOCKS.registerSimpleBlock("cbirch", () -> stone(MapColor.SAND));
+    public static final DeferredBlock<SlabBlock> CBIRCH_SLAB = BLOCKS.registerBlock("cbirch_slab", SlabBlock::new, () -> stoneShape(MapColor.SAND));
     public static final DeferredBlock<StairBlock> CBIRCH_STAIRS = BLOCKS.registerBlock(
-            "cbirch_stairs", p -> new StairBlock(CBIRCH.get().defaultBlockState(), p), () -> woodColor(MapColor.SAND));
+            "cbirch_stairs", p -> new StairBlock(CBIRCH.get().defaultBlockState(), p), () -> stoneShape(MapColor.SAND));
 
-    public static final DeferredBlock<Block> COAK = BLOCKS.registerSimpleBlock("coak", () -> woodColor(MapColor.WOOD));
-    public static final DeferredBlock<SlabBlock> COAK_SLAB = BLOCKS.registerBlock("coak_slab", SlabBlock::new, () -> woodColor(MapColor.WOOD));
+    public static final DeferredBlock<Block> COAK = BLOCKS.registerSimpleBlock("coak", () -> stone(MapColor.WOOD));
+    public static final DeferredBlock<SlabBlock> COAK_SLAB = BLOCKS.registerBlock("coak_slab", SlabBlock::new, () -> stoneShape(MapColor.WOOD));
     public static final DeferredBlock<StairBlock> COAK_STAIRS = BLOCKS.registerBlock(
-            "coak_stairs", p -> new StairBlock(COAK.get().defaultBlockState(), p), () -> woodColor(MapColor.WOOD));
+            "coak_stairs", p -> new StairBlock(COAK.get().defaultBlockState(), p), () -> stoneShape(MapColor.WOOD));
 
-    public static final DeferredBlock<Block> CPINE = BLOCKS.registerSimpleBlock("cpine", () -> woodColor(MapColor.TERRACOTTA_BROWN));
-    public static final DeferredBlock<SlabBlock> CPINE_SLAB = BLOCKS.registerBlock("cpine_slab", SlabBlock::new, () -> woodColor(MapColor.TERRACOTTA_BROWN));
+    public static final DeferredBlock<Block> CPINE = BLOCKS.registerSimpleBlock("cpine", () -> stone(MapColor.TERRACOTTA_BROWN));
+    public static final DeferredBlock<SlabBlock> CPINE_SLAB = BLOCKS.registerBlock("cpine_slab", SlabBlock::new, () -> stoneShape(MapColor.TERRACOTTA_BROWN));
     public static final DeferredBlock<StairBlock> CPINE_STAIRS = BLOCKS.registerBlock(
-            "cpine_stairs", p -> new StairBlock(CPINE.get().defaultBlockState(), p), () -> woodColor(MapColor.TERRACOTTA_BROWN));
+            "cpine_stairs", p -> new StairBlock(CPINE.get().defaultBlockState(), p), () -> stoneShape(MapColor.TERRACOTTA_BROWN));
 
     public static final DeferredBlock<StairBlock> PLASTER_STAIRS = BLOCKS.registerBlock(
-            "plaster_stairs", p -> new StairBlock(PLASTER.get().defaultBlockState(), p), BambooBlocks::stone);
+            "plaster_stairs", p -> new StairBlock(PLASTER.get().defaultBlockState(), p), () -> stoneShape(MapColor.QUARTZ));
     public static final DeferredBlock<StairBlock> NAMAKO_STAIRS = BLOCKS.registerBlock(
-            "namako_stairs", p -> new StairBlock(NAMAKO.get().defaultBlockState(), p), BambooBlocks::stone);
+            "namako_stairs", p -> new StairBlock(NAMAKO.get().defaultBlockState(), p), () -> stoneShape(MapColor.DEEPSLATE));
     public static final DeferredBlock<StairBlock> KAWARA_STAIRS = BLOCKS.registerBlock(
-            "kawara_stairs", p -> new StairBlock(KAWARA.get().defaultBlockState(), p), BambooBlocks::stone);
+            "kawara_stairs", p -> new StairBlock(KAWARA.get().defaultBlockState(), p), () -> stoneShape(MapColor.COLOR_GRAY));
 
     public static final DeferredBlock<StairBlock> CHECKERED_OAK_STAIRS = BLOCKS.registerBlock(
-            "checkered_oak_stairs", p -> new StairBlock(CHECKERED_OAK.get().defaultBlockState(), p), BambooBlocks::wood);
+            "checkered_oak_stairs", p -> new StairBlock(CHECKERED_OAK.get().defaultBlockState(), p), () -> woodColor(MapColor.WOOD));
     public static final DeferredBlock<StairBlock> CHECKERED_BIRCH_STAIRS = BLOCKS.registerBlock(
-            "checkered_birch_stairs", p -> new StairBlock(CHECKERED_BIRCH.get().defaultBlockState(), p), BambooBlocks::wood);
+            "checkered_birch_stairs", p -> new StairBlock(CHECKERED_BIRCH.get().defaultBlockState(), p), () -> woodColor(MapColor.SAND));
     public static final DeferredBlock<StairBlock> CHECKERED_PINE_STAIRS = BLOCKS.registerBlock(
-            "checkered_pine_stairs", p -> new StairBlock(CHECKERED_PINE.get().defaultBlockState(), p), BambooBlocks::wood);
+            "checkered_pine_stairs", p -> new StairBlock(CHECKERED_PINE.get().defaultBlockState(), p), () -> woodColor(MapColor.TERRACOTTA_BROWN));
 
     public static final DeferredBlock<Block> BRICK_ORANGE = BLOCKS.registerSimpleBlock("brick_orange", () -> brick(MapColor.TERRACOTTA_ORANGE));
     public static final DeferredBlock<SlabBlock> BRICK_ORANGE_SLAB = BLOCKS.registerBlock("brick_orange_slab", SlabBlock::new, () -> brick(MapColor.TERRACOTTA_ORANGE));
@@ -237,44 +259,44 @@ public final class BambooBlocks {
     // === Sakura & Bamboo ===
     public static final DeferredBlock<RotatedPillarBlock> SAKURA_LOG = BLOCKS.registerBlock("sakura_log", RotatedPillarBlock::new, BambooBlocks::wood);
     public static final DeferredBlock<SakuraLeaveBlock> SAKURA_LEAVE = BLOCKS.registerBlock(
-            "sakura_leave", SakuraLeaveBlock::new, () -> leafProps(MapColor.COLOR_PINK));
+            "sakura_leave", SakuraLeaveBlock::new, () -> leafProps());
     public static final DeferredBlock<SakuraSaplingBlock> SAKURA_SAPLING = BLOCKS.registerBlock(
             "sakura_sapling", SakuraSaplingBlock::new, BambooBlocks::saplingProps);
     public static final DeferredBlock<LeafCarpetBlock> SAKURA_CARPET = BLOCKS.registerBlock(
             "sakura_carpet", LeafCarpetBlock::new, () -> leafCarpetProps(MapColor.COLOR_PINK));
 
     // === Wave 1: Maple / Ginkgo / Hinoki Trees & Leaf Carpets ===
-    public static final DeferredBlock<Block> MAPLE_PLANKS = BLOCKS.registerSimpleBlock("maple_planks", () -> woodColor(MapColor.SAND));
-    public static final DeferredBlock<SlabBlock> MAPLE_SLAB = BLOCKS.registerBlock("maple_slab", SlabBlock::new, () -> woodColor(MapColor.SAND));
+    public static final DeferredBlock<Block> MAPLE_PLANKS = BLOCKS.registerSimpleBlock("maple_planks", () -> planks(MapColor.SAND));
+    public static final DeferredBlock<SlabBlock> MAPLE_SLAB = BLOCKS.registerBlock("maple_slab", SlabBlock::new, () -> planks(MapColor.SAND));
     public static final DeferredBlock<StairBlock> MAPLE_STAIRS = BLOCKS.registerBlock(
-            "maple_stairs", p -> new StairBlock(MAPLE_PLANKS.get().defaultBlockState(), p), () -> woodColor(MapColor.SAND));
+            "maple_stairs", p -> new StairBlock(MAPLE_PLANKS.get().defaultBlockState(), p), () -> planks(MapColor.SAND));
     public static final DeferredBlock<RotatedPillarBlock> MAPLE_LOG = BLOCKS.registerBlock("maple_log", RotatedPillarBlock::new, BambooBlocks::wood);
     public static final DeferredBlock<MapleLeaveBlock> MAPLE_LEAVE = BLOCKS.registerBlock(
-            "maple_leave", MapleLeaveBlock::new, () -> leafProps(MapColor.COLOR_RED));
+            "maple_leave", MapleLeaveBlock::new, () -> leafProps());
     public static final DeferredBlock<MapleSaplingBlock> MAPLE_SAPLING = BLOCKS.registerBlock(
             "maple_sapling", MapleSaplingBlock::new, BambooBlocks::saplingProps);
     public static final DeferredBlock<LeafCarpetBlock> MAPLE_CARPET = BLOCKS.registerBlock(
             "maple_carpet", LeafCarpetBlock::new, () -> leafCarpetProps(MapColor.COLOR_RED));
 
-    public static final DeferredBlock<Block> GINKGO_PLANKS = BLOCKS.registerSimpleBlock("ginkgo_planks", () -> woodColor(MapColor.COLOR_YELLOW));
-    public static final DeferredBlock<SlabBlock> GINKGO_SLAB = BLOCKS.registerBlock("ginkgo_slab", SlabBlock::new, () -> woodColor(MapColor.COLOR_YELLOW));
+    public static final DeferredBlock<Block> GINKGO_PLANKS = BLOCKS.registerSimpleBlock("ginkgo_planks", () -> planks(MapColor.COLOR_YELLOW));
+    public static final DeferredBlock<SlabBlock> GINKGO_SLAB = BLOCKS.registerBlock("ginkgo_slab", SlabBlock::new, () -> planks(MapColor.COLOR_YELLOW));
     public static final DeferredBlock<StairBlock> GINKGO_STAIRS = BLOCKS.registerBlock(
-            "ginkgo_stairs", p -> new StairBlock(GINKGO_PLANKS.get().defaultBlockState(), p), () -> woodColor(MapColor.COLOR_YELLOW));
+            "ginkgo_stairs", p -> new StairBlock(GINKGO_PLANKS.get().defaultBlockState(), p), () -> planks(MapColor.COLOR_YELLOW));
     public static final DeferredBlock<RotatedPillarBlock> GINKGO_LOG = BLOCKS.registerBlock("ginkgo_log", RotatedPillarBlock::new, BambooBlocks::wood);
     public static final DeferredBlock<GinkgoLeaveBlock> GINKGO_LEAVE = BLOCKS.registerBlock(
-            "ginkgo_leave", GinkgoLeaveBlock::new, () -> leafProps(MapColor.COLOR_YELLOW));
+            "ginkgo_leave", GinkgoLeaveBlock::new, () -> leafProps());
     public static final DeferredBlock<GinkgoSaplingBlock> GINKGO_SAPLING = BLOCKS.registerBlock(
             "ginkgo_sapling", GinkgoSaplingBlock::new, BambooBlocks::saplingProps);
     public static final DeferredBlock<LeafCarpetBlock> GINKGO_CARPET = BLOCKS.registerBlock(
             "ginkgo_carpet", LeafCarpetBlock::new, () -> leafCarpetProps(MapColor.COLOR_YELLOW));
 
-    public static final DeferredBlock<Block> HINOKI_PLANKS = BLOCKS.registerSimpleBlock("hinoki_planks", () -> woodColor(MapColor.TERRACOTTA_WHITE));
-    public static final DeferredBlock<SlabBlock> HINOKI_SLAB = BLOCKS.registerBlock("hinoki_slab", SlabBlock::new, () -> woodColor(MapColor.TERRACOTTA_WHITE));
+    public static final DeferredBlock<Block> HINOKI_PLANKS = BLOCKS.registerSimpleBlock("hinoki_planks", () -> planks(MapColor.TERRACOTTA_WHITE));
+    public static final DeferredBlock<SlabBlock> HINOKI_SLAB = BLOCKS.registerBlock("hinoki_slab", SlabBlock::new, () -> planks(MapColor.TERRACOTTA_WHITE));
     public static final DeferredBlock<StairBlock> HINOKI_STAIRS = BLOCKS.registerBlock(
-            "hinoki_stairs", p -> new StairBlock(HINOKI_PLANKS.get().defaultBlockState(), p), () -> woodColor(MapColor.TERRACOTTA_WHITE));
+            "hinoki_stairs", p -> new StairBlock(HINOKI_PLANKS.get().defaultBlockState(), p), () -> planks(MapColor.TERRACOTTA_WHITE));
     public static final DeferredBlock<RotatedPillarBlock> HINOKI_LOG = BLOCKS.registerBlock("hinoki_log", RotatedPillarBlock::new, BambooBlocks::wood);
     public static final DeferredBlock<HinokiLeaveBlock> HINOKI_LEAVE = BLOCKS.registerBlock(
-            "hinoki_leave", HinokiLeaveBlock::new, () -> leafProps(MapColor.PLANT));
+            "hinoki_leave", HinokiLeaveBlock::new, () -> leafProps());
     public static final DeferredBlock<HinokiSaplingBlock> HINOKI_SAPLING = BLOCKS.registerBlock(
             "hinoki_sapling", HinokiSaplingBlock::new, BambooBlocks::saplingProps);
     public static final DeferredBlock<LeafCarpetBlock> HINOKI_CARPET = BLOCKS.registerBlock(
@@ -285,17 +307,19 @@ public final class BambooBlocks {
             () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.PLANT)
                     .sound(BlockSoundSets.BAMBOO)
-                    .strength(1.0F)
+                    .strength(0.75F, 1.0F)
+                    .randomTicks()
                     .noOcclusion()
-                    .noCollision()
+                    .dynamicShape()
+                    .offsetType(BlockBehaviour.OffsetType.XZ)
                     .pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<BambooShootBlock> BAMBOO_SHOOT = BLOCKS.registerBlock(
             "bamboo_shoot", BambooShootBlock::new,
             () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.PLANT)
-                    .sound(BlockSoundSets.BAMBOO_SAPLING)
-                    .instabreak()
-                    .noOcclusion()
+                    .sound(BlockSoundSets.CROP)
+                    .strength(0.05F)
+                    .randomTicks()
                     .noCollision()
                     .pushReaction(PushReaction.POPPED));
 
@@ -304,37 +328,40 @@ public final class BambooBlocks {
     public static final DeferredBlock<TatamiBlock> TATAMI_NON_BORDER = BLOCKS.registerBlock("tatami_non_border", TatamiBlock::new, BambooBlocks::tatamiProps);
     public static final DeferredBlock<TatamiBlock> TATAMI_TAN = BLOCKS.registerBlock("tatami_tan", TatamiBlock::new, BambooBlocks::tatamiProps);
     public static final DeferredBlock<TatamiBlock> TATAMI_TAN_NON_BORDER = BLOCKS.registerBlock("tatami_tan_non_border", TatamiBlock::new, BambooBlocks::tatamiProps);
-    public static final DeferredBlock<TatamiSlabBlock> TATAMI_SLAB = BLOCKS.registerBlock("tatami_slab", TatamiSlabBlock::new, BambooBlocks::tatamiProps);
-    public static final DeferredBlock<TatamiSlabBlock> TATAMI_TAN_SLAB = BLOCKS.registerBlock("tatami_tan_slab", TatamiSlabBlock::new, BambooBlocks::tatamiProps);
+    public static final DeferredBlock<TatamiSlabBlock> TATAMI_SLAB = BLOCKS.registerBlock("tatami_slab", TatamiSlabBlock::new, () -> tatamiSlab(MapColor.SAND));
+    public static final DeferredBlock<TatamiSlabBlock> TATAMI_TAN_SLAB = BLOCKS.registerBlock("tatami_tan_slab", TatamiSlabBlock::new, () -> tatamiSlab(MapColor.TERRACOTTA_BROWN));
 
     // === Panes, Blind & Noren ===
     public static final DeferredBlock<BambooPaneBlock> BAMBOO_PANE = BLOCKS.registerBlock(
-            "bamboo_pane", BambooPaneBlock::new, () -> wood().noOcclusion());
+            "bamboo_pane", BambooPaneBlock::new, () -> pane());
     public static final DeferredBlock<BambooPaneBlock> BAMBOO_PANE2 = BLOCKS.registerBlock(
-            "bamboo_pane2", BambooPaneBlock::new, () -> wood().noOcclusion());
+            "bamboo_pane2", BambooPaneBlock::new, () -> pane());
     public static final DeferredBlock<BambooPaneBlock> BAMBOO_PANE3 = BLOCKS.registerBlock(
-            "bamboo_pane3", BambooPaneBlock::new, () -> wood().noOcclusion());
+            "bamboo_pane3", BambooPaneBlock::new, () -> pane());
     public static final DeferredBlock<BambooPaneBlock> RANMA = BLOCKS.registerBlock(
-            "ranma", BambooPaneBlock::new, () -> wood().noOcclusion());
+            "ranma", BambooPaneBlock::new, () -> pane());
     public static final DeferredBlock<BlindBlock> BLIND = BLOCKS.registerBlock(
-            "blind", BlindBlock::new, () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(0.5F).noOcclusion().noCollision());
+            "blind", BlindBlock::new, () -> BlockBehaviour.Properties.of().sound(BlockSoundSets.WOOD).strength(0.5F).noOcclusion().noCollision());
     public static final DeferredBlock<NorenBlock> NOREN_BLUE = BLOCKS.registerBlock(
             "noren_blue", NorenBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).sound(BlockSoundSets.WOOL).strength(0.5F).noOcclusion().noCollision());
+            () -> BlockBehaviour.Properties.of().sound(BlockSoundSets.WOOL).strength(0.3F).noOcclusion().noCollision());
     public static final DeferredBlock<NorenBlock> NOREN_PURPLE = BLOCKS.registerBlock(
             "noren_purple", NorenBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(BlockSoundSets.WOOL).strength(0.5F).noOcclusion().noCollision());
+            () -> BlockBehaviour.Properties.of().sound(BlockSoundSets.WOOL).strength(0.3F).noOcclusion().noCollision());
 
     // === Lighting, Garden Deco & Furniture ===
     public static final DeferredBlock<AndonBlock> ANDON = BLOCKS.registerBlock(
             "andon", AndonBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(0.5F).noOcclusion().lightLevel(s -> 15));
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).sound(BlockSoundSets.WOOD).strength(0.3F, 300.0F)
+                    .lightLevel(s -> 14).noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
     public static final DeferredBlock<KitunebiBlock> KITUNEBI = BLOCKS.registerBlock(
             "kitunebi", KitunebiBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).noCollision().noOcclusion().instabreak().lightLevel(s -> 15));
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).sound(BlockSoundSets.WOOL).instabreak()
+                    .lightLevel(s -> 15).noCollision().noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
     public static final DeferredBlock<HutonBlock> HUTON = BLOCKS.registerBlock(
             "huton", HutonBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).sound(BlockSoundSets.WOOL).strength(0.5F, 300.0F).noOcclusion());
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).sound(BlockSoundSets.WOOL).strength(0.5F, 300.0F).noOcclusion()
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
 
     public static final DeferredBlock<BroomBlock> BROOM_STRAIGHT = BLOCKS.registerBlock(
             "broom_straight", BroomBlock::new,
@@ -409,11 +436,11 @@ public final class BambooBlocks {
             "campfire", CampfireBlock::new,
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).sound(BlockSoundSets.WOOD).strength(1.0F, 300.0F).noOcclusion().lightLevel(s -> 13).pushReaction(PushReaction.IMMOVEABLE));
     public static final DeferredBlock<MillBlock> WATERWHEEL = BLOCKS.registerBlock(
-            "waterwheel", p -> new MillBlock(MillBlock.Type.WATERWHEEL, p), () -> wood().noOcclusion());
+            "waterwheel", p -> new MillBlock(MillBlock.Type.WATERWHEEL, p), () -> mill());
     public static final DeferredBlock<MillBlock> WINDMILL = BLOCKS.registerBlock(
-            "windmill", p -> new MillBlock(MillBlock.Type.WINDMILL, p), () -> wood().noOcclusion());
+            "windmill", p -> new MillBlock(MillBlock.Type.WINDMILL, p), () -> mill());
     public static final DeferredBlock<MillBlock> WINDMILL_CLOTH = BLOCKS.registerBlock(
-            "windmill_cloth", p -> new MillBlock(MillBlock.Type.WINDMILL_CLOTH, p), () -> wood().noOcclusion());
+            "windmill_cloth", p -> new MillBlock(MillBlock.Type.WINDMILL_CLOTH, p), () -> mill());
 
     // === Wave 2: Interactive Utility & Decor BE Blocks ===
     public static final DeferredBlock<MillStoneBlock> MILLSTONE = BLOCKS.registerBlock(
@@ -440,24 +467,28 @@ public final class BambooBlocks {
                     .noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false));
     public static final DeferredBlock<SpringBlock> SPRING_BLOCK = BLOCKS.registerBlock(
             "spring_block", SpringBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(BlockSoundSets.STONE).strength(1.5F, 6.0F));
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(BlockSoundSets.STONE).strength(1.0F, 300.0F));
     public static final DeferredBlock<SpringWaterBlock> SPRING_WATER = BLOCKS.registerBlock(
             "spring_water", p -> new SpringWaterBlock(SpringFluids.SPRING_WATER_SOURCE.get(), p),
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noCollision().strength(100.0F).noLootTable().noOcclusion());
     public static final DeferredBlock<MiniatureBlock> MINIATURE = BLOCKS.registerBlock(
             "miniature", MiniatureBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(1.0F).noOcclusion());
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F, 3.0F).noOcclusion()
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false).isRedstoneConductor((s, l, p) -> false)
+                    .pushReaction(PushReaction.IMMOVEABLE));
     public static final DeferredBlock<CutBlock> CUT_BLOCK = BLOCKS.registerBlock(
             "cut_block", CutBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(BlockSoundSets.WOOD).strength(1.0F).noOcclusion());
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F, 3.0F).noOcclusion().dynamicShape()
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, a) -> false).isRedstoneConductor((s, l, p) -> false)
+                    .pushReaction(PushReaction.IMMOVEABLE));
 
     // === Wave 5: Gacha Machines ===
     public static final DeferredBlock<GachaBlock> GACHA = BLOCKS.registerBlock(
             "gacha", GachaBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).sound(BlockSoundSets.METAL).strength(2.0F, 6.0F).noOcclusion());
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).sound(BlockSoundSets.METAL).strength(1.5F, 1200.0F).pushReaction(PushReaction.POPPED).noOcclusion());
     public static final DeferredBlock<GachaBlock> GACHA_BLUE = BLOCKS.registerBlock(
             "gacha_blue", GachaBlock::new,
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).sound(BlockSoundSets.METAL).strength(2.0F, 6.0F).noOcclusion());
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).sound(BlockSoundSets.METAL).strength(1.5F, 1200.0F).pushReaction(PushReaction.POPPED).noOcclusion());
 
     private BambooBlocks() {
     }

@@ -29,7 +29,7 @@ public class TatamiSlabBlock extends SlabBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
-        return state == null ? null : state.setValue(FACING, context.getHorizontalDirection());
+        return state == null ? null : state.setValue(FACING, context.getHorizontalDirection().getClockWise());
     }
 
     @Override

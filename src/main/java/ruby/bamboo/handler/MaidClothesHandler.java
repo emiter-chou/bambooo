@@ -1,5 +1,7 @@
 package ruby.bamboo.handler;
 
+import ruby.bamboo.core.init.BambooVillagers;
+import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +63,20 @@ public final class MaidClothesHandler {
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    public static void wearOnJob(Villager villager, VillagerData data) {
+        if (!(villager.level() instanceof ServerLevel level)
+                || data.profession().value() != BambooVillagers.ASOBININ.get()
+                        && data.profession().value() != BambooVillagers.FISH_COLLECTOR.get()
+                || villager.getItemBySlot(EquipmentSlot.CHEST).is(BambooItems.MAID_CLOTHES.get())) {
+            return;
+        }
+        villager.setItemSlot(EquipmentSlot.CHEST, new ItemStack(BambooItems.MAID_CLOTHES.get()));
+        villager.setDropChance(EquipmentSlot.CHEST, 0.0F);
+        villager.refreshDimensions();
+        level.sendParticles(ParticleTypes.POOF, villager.getX(), villager.getY() + 1.0D, villager.getZ(),
+                24, 0.5D, 0.7D, 0.5D, 0.02D);
     }
 
     private static boolean isMaidSafe(Villager villager) {

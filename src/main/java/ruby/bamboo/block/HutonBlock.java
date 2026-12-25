@@ -2,45 +2,42 @@ package ruby.bamboo.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.attribute.BedRule;
+import net.minecraft.world.attribute.EnvironmentAttribute;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.BlockHitResult;
-import ruby.bamboo.core.init.BambooEntities;
-import ruby.bamboo.entity.ChairEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BedPart;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
+import ruby.bamboo.core.init.BambooEntities;
+import ruby.bamboo.entity.ChairEntity;
+import ruby.bamboo.util.Sky;
 
-public class HutonBlock extends HorizontalDirectionalBlock {
-    public static final EnumProperty<BedPart> PART = BlockStateProperties.BED_PART;
-    public static final BooleanProperty OCCUPIED = BlockStateProperties.OCCUPIED;
+/** 棉被：晚上睡覺，白天坐著時每五秒快轉一分鐘。 */
+public class HutonBlock extends AbstractBedBlock {
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 4.0D, 16.0D);
+    private static final int SKIP_INTERVAL = 100;
+    private static final int SKIP_TICKS = 1200;
 
     public HutonBlock(BlockBehaviour.Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any()
-                .setValue(FACING, Direction.NORTH)
-                .setValue(PART, BedPart.FOOT)
-                .setValue(OCCUPIED, false));
     }
 
     @Override
@@ -54,81 +51,80 @@ public class HutonBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+    protected EnvironmentAttribute<BedRule> getBedEnvironmentAttribute() {
+        return EnvironmentAttributes.BED_RULE;
+    }
+
+    /** 不能睡覺的維度只顯示訊息，不會爆炸。 */
+    @Override
+    protected InteractionResult destroyOnUse(BlockState state, Level level, BlockPos pos, Player player) {
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     @Override
-    @Nullable
-    public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Direction dir = context.getHorizontalDirection();
-        BlockPos pos = context.getClickedPos();
-        BlockPos headPos = pos.relative(dir);
-        Level level = context.getLevel();
-        if (level.getBlockState(headPos).canBeReplaced(context) && level.getWorldBorder().isWithinBounds(headPos)) {
-            return this.defaultBlockState().setValue(FACING, dir).setValue(PART, BedPart.FOOT).setValue(OCCUPIED, false);
-        }
-        return null;
+    protected void destroyOnLeave(Level level, BlockPos pos) {
+    }
+
+    private static boolean hasFloor(LevelReader level, BlockPos pos) {
+        return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
+    }
+
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        return hasFloor(level, pos);
+    }
+
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState state = super.getStateForPlacement(context);
+        return state != null && hasFloor(context.getLevel(), context.getClickedPos().relative(state.getValue(FACING))) ? state : null;
     }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide()) {
-            BlockPos headPos = pos.relative(state.getValue(FACING));
-            level.setBlock(headPos, state.setValue(PART, BedPart.HEAD), 3);
+            level.setBlock(pos.relative(state.getValue(FACING)), state.setValue(PART, BedPart.HEAD), 3);
             level.updateNeighborsAt(pos, Blocks.AIR);
             state.updateNeighbourShapes(level, pos, 3);
         }
     }
 
-    private static Direction getNeighbourDirection(BedPart part, Direction facing) {
-        return part == BedPart.FOOT ? facing : facing.getOpposite();
-    }
-
-    @Override
-    protected BlockState updateShape(
-            BlockState state,
-            LevelReader level,
-            ScheduledTickAccess scheduledTickAccess,
-            BlockPos pos,
-            Direction direction,
-            BlockPos neighborPos,
-            BlockState neighborState,
-            RandomSource random
-    ) {
-        if (direction == getNeighbourDirection(state.getValue(PART), state.getValue(FACING))) {
-            return neighborState.is(this) && neighborState.getValue(PART) != state.getValue(PART)
-                    ? state.setValue(OCCUPIED, neighborState.getValue(OCCUPIED))
-                    : Blocks.AIR.defaultBlockState();
-        }
-        return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
-    }
-
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (state.getValue(OCCUPIED) || !level.isBrightOutside()) {
+            return super.useWithoutItem(state, level, pos, player, hit);
+        }
         if (!level.isClientSide() && !player.isPassenger()) {
+            BlockPos foot = state.getValue(PART) == BedPart.FOOT ? pos : pos.relative(state.getValue(FACING).getOpposite());
             ChairEntity chair = new ChairEntity(BambooEntities.HUTON_CHAIR.get(), level);
-            chair.setPos(pos.getX() + 0.5D, pos.getY() + 0.15D, pos.getZ() + 0.5D);
+            chair.setPos(foot.getX() + 0.5D, foot.getY(), foot.getZ() + 0.5D);
+            chair.setListener(HutonBlock::skipTime);
             level.addFreshEntity(chair);
             player.startRiding(chair);
         }
         return InteractionResult.SUCCESS;
     }
 
-    @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide() && player.isCreative()) {
-            BedPart part = state.getValue(PART);
-            if (part == BedPart.FOOT) {
-                BlockPos otherPos = pos.relative(getNeighbourDirection(part, state.getValue(FACING)));
-                BlockState otherState = level.getBlockState(otherPos);
-                if (otherState.is(this) && otherState.getValue(PART) == BedPart.HEAD) {
-                    level.setBlock(otherPos, Blocks.AIR.defaultBlockState(), 35);
-                    level.levelEvent(player, LevelEvent.PARTICLES_DESTROY_BLOCK, otherPos, Block.getId(otherState));
-                }
-            }
+    private static void skipTime(ServerLevel level, ChairEntity chair) {
+        if (chair.tickCount % SKIP_INTERVAL != 0 || level.dimensionType().defaultClock().isEmpty()) {
+            return;
         }
-        return super.playerWillDestroy(level, pos, state, player);
+        long time = Sky.dayTime(level) + SKIP_TICKS;
+        level.clockManager().setTotalTicks(level.dimensionType().defaultClock().get(), time);
+        var weather = level.getWeatherData();
+        if (weather.isRaining() && weather.getRainTime() > SKIP_TICKS) {
+            weather.setRainTime(weather.getRainTime() - SKIP_TICKS);
+        }
+        if (weather.isThundering() && weather.getThunderTime() > SKIP_TICKS) {
+            weather.setThunderTime(weather.getThunderTime() - SKIP_TICKS);
+        }
+        if (chair.getFirstPassenger() instanceof Player player) {
+            long clock = (time + 6000L) % 24000L;
+            String text = String.format("%d:%02d", clock / 1000L, clock % 1000L * 60L / 1000L)
+                    + (weather.isRaining() ? " RainTime at " + weather.getRainTime() : "")
+                    + (weather.isThundering() ? " ThunderTime at " + weather.getThunderTime() : "");
+            player.sendOverlayMessage(Component.literal(text));
+        }
     }
 }

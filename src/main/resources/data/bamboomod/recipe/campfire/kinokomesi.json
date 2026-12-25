@@ -1,0 +1,13 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "minecraft:brown_mushroom",
+    "bamboomod:rawrice"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_kinokomesi"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

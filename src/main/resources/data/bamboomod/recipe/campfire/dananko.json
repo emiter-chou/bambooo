@@ -1,0 +1,16 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:bamboofood_mochi",
+    "bamboomod:bamboo",
+    "minecraft:sugar",
+    "minecraft:sugar",
+    "bamboomod:bean"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_dananko"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

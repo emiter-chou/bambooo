@@ -1,5 +1,9 @@
 package ruby.bamboo.item;
 
+import net.neoforged.neoforge.common.DataMapHooks;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.BlockTransformer;
+import net.minecraft.core.Holder;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -39,7 +43,8 @@ public class PaddyFieldHoeItem extends Item {
                     || block == Blocks.DIRT_PATH
                     || block == Blocks.COARSE_DIRT
                     || block == Blocks.ROOTED_DIRT
-                    || block == Blocks.FARMLAND;
+                    || block == Blocks.FARMLAND
+                    || canTill(context);
             if (isTillable) {
                 Player player = context.getPlayer();
                 level.playSound(player, pos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -55,6 +60,20 @@ public class PaddyFieldHoeItem extends Item {
             }
         }
         return InteractionResult.PASS;
+    }
+
+    /** 其他模組或資料包登記成可以用鋤頭耕的方塊，也能變成水田。 */
+    private static boolean canTill(UseOnContext context) {
+        Holder<BlockTransformer> hoe = context.getItemInHand().get(DataComponents.BLOCK_TRANSFORMER);
+        if (hoe == null) {
+            return false;
+        }
+        for (BlockTransformer.BlockTransformData rule : DataMapHooks.getAllTransformers(hoe)) {
+            if (rule.blockStateProvider().value().getOptionalState(context.getLevel(), context.getLevel().getRandom(), context.getClickedPos()) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

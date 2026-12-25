@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.125
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bamboomod:riceseed"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.125
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bamboomod:tomato"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.125
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bamboomod:bean"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bamboomod:gameplay/grass_seeds"
+}

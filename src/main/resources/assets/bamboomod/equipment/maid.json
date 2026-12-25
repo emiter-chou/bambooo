@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "bamboomod:maid"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "bamboomod:maid"
+      }
+    ]
+  }
+}

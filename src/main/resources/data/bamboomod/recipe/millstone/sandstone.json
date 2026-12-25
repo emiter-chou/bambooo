@@ -1,0 +1,9 @@
+{
+  "type": "bamboomod:millstone",
+  "ingredient": "minecraft:sandstone",
+  "count": 1,
+  "result": {
+    "id": "minecraft:sand",
+    "count": 4
+  }
+}

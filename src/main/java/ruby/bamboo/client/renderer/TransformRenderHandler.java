@@ -1,162 +1,230 @@
 package ruby.bamboo.client.renderer;
 
+import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.entity.monster.cubemob.MagmaCube;
+import net.minecraft.world.entity.monster.cubemob.Slime;
+import net.minecraft.world.entity.animal.squid.Squid;
+import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.animal.parrot.Parrot;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import java.util.EnumMap;
-import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.util.context.ContextKey;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntitySpawnRequest;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import org.jspecify.annotations.Nullable;
 import ruby.bamboo.BambooMod;
-import ruby.bamboo.transform.TransformType;
+import ruby.bamboo.transform.TransformHelper;
+import ruby.bamboo.transform.TransformRegistry;
+import ruby.bamboo.util.NbtUtil;
 
+/** 變身外觀：每位玩家各有一隻只供描繪的替身，姿勢、裝備與動畫都跟著玩家。 */
 @EventBusSubscriber(modid = BambooMod.MOD_ID, value = Dist.CLIENT)
 public final class TransformRenderHandler {
-    public static final ContextKey<TransformType> TRANSFORM_KEY =
-            new ContextKey<>(Identifier.fromNamespaceAndPath(BambooMod.MOD_ID, "transform_type"));
+    /** 擷取階段算好的替身狀態，描繪階段直接送出。 */
+    public record Disguise(EntityRenderer<LivingEntity, EntityRenderState> renderer, EntityRenderState state,
+            float yOff, float scale) {
+    }
 
-    private static final Map<TransformType, Entity> DUMMY_CACHE = new EnumMap<>(TransformType.class);
-    private static final Set<TransformType> FAILED_TYPES = EnumSet.noneOf(TransformType.class);
-    private static int cachedLevelId = -1;
+    public static final ContextKey<Disguise> DISGUISE =
+            new ContextKey<>(Identifier.fromNamespaceAndPath(BambooMod.MOD_ID, "disguise"));
+
+    private static final class FakeEntry {
+        final String id;
+        final LivingEntity fake;
+        float yOff;
+
+        FakeEntry(String id, LivingEntity fake, float yOff) {
+            this.id = id;
+            this.fake = fake;
+            this.yOff = yOff;
+        }
+    }
+
+    private static final Map<UUID, FakeEntry> FAKES = new ConcurrentHashMap<>();
+    /** 描繪失敗過的種類退回玩家外觀，避免每格重試。 */
+    private static final Set<String> FAILED = new HashSet<>();
 
     private TransformRenderHandler() {
     }
 
-    private static void syncLevelCache(Level level) {
-        int lid = System.identityHashCode(level);
-        if (lid != cachedLevelId) {
-            DUMMY_CACHE.clear();
-            FAILED_TYPES.clear();
-            cachedLevelId = lid;
+    private static @Nullable FakeEntry entryFor(Player player, String id) {
+        FakeEntry entry = FAKES.get(player.getUUID());
+        if (entry != null && entry.id.equals(id) && entry.fake.level() == player.level()) {
+            return entry;
         }
-    }
-
-    private static void logFailureOnce(TransformType type, Throwable t) {
-        if (FAILED_TYPES.add(type)) {
-            BambooMod.LOGGER.error("TransformRenderHandler failed for {}", type, t);
-        }
-    }
-
-    private static @Nullable Entity getDummy(Level level, TransformType type) {
-        syncLevelCache(level);
-        if (FAILED_TYPES.contains(type)) {
+        var type = NbtUtil.entityType(id);
+        if (type.isEmpty() || !(type.get().create(player.level(), new EntitySpawnRequest(EntitySpawnReason.LOAD, true))
+                instanceof LivingEntity living)) {
             return null;
         }
-        Entity existing = DUMMY_CACHE.get(type);
-        if (existing != null) {
-            return existing;
+        living.setId(-1);
+        FakeEntry fresh = new FakeEntry(id, living, TransformRegistry.configOf(id).yOff());
+        if (FAKES.size() > 100) {
+            FAKES.clear();
         }
-        String entityId = switch (type) {
-            case SQUID -> "minecraft:squid";
-            case BAT -> "minecraft:bat";
-            case FOX -> "minecraft:fox";
-            case DOLPHIN -> "minecraft:dolphin";
-            default -> null;
-        };
-        if (entityId == null) {
+        FAKES.put(player.getUUID(), fresh);
+        return fresh;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static @Nullable Disguise extract(Player player, float partialTick) {
+        String id = TransformHelper.getId(player);
+        if (id.isEmpty() || FAILED.contains(id)) {
             return null;
         }
         try {
-            Optional<EntityType<?>> opt = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(entityId));
-            if (opt.isEmpty()) {
+            FakeEntry entry = entryFor(player, id);
+            if (entry == null) {
                 return null;
             }
-            Entity created = opt.get().create(level, new EntitySpawnRequest(EntitySpawnReason.SPAWNER, true));
-            if (created != null) {
-                created.setId(-1);
-                DUMMY_CACHE.put(type, created);
-            }
-            return created;
-        } catch (Throwable t) {
-            logFailureOnce(type, t);
+            TransformRegistry.RaceConfig config = TransformRegistry.configOf(id);
+            boolean trueModel = config.mode() == TransformRegistry.RenderMode.TRUE;
+            syncFake(entry.fake, player, trueModel);
+            var renderer = (EntityRenderer<LivingEntity, EntityRenderState>) (EntityRenderer<?, ?>)
+                    Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entry.fake);
+            EntityRenderState state = renderer.createRenderState();
+            renderer.extractRenderState(entry.fake, state, partialTick);
+            return new Disguise(renderer, state, trueModel ? 0.0F : entry.yOff, config.scale());
+        } catch (RuntimeException | LinkageError e) {
+            fail(id, e);
             return null;
+        }
+    }
+
+    private static void fail(String id, Throwable e) {
+        if (FAILED.add(id)) {
+            BambooMod.LOGGER.error("無法描繪變身 {}", id, e);
         }
     }
 
     @SubscribeEvent
-    @SuppressWarnings("unchecked")
     public static void onRenderLivingPre(RenderLivingEvent.Pre<?, ?, ?> event) {
-        LivingEntityRenderState state = event.getRenderState();
-        TransformType tf = state.getRenderData(TRANSFORM_KEY);
-        if (tf == null || tf == TransformType.NONE) {
+        Disguise disguise = event.getRenderState().getRenderData(DISGUISE);
+        if (disguise == null) {
             return;
         }
+        event.setCanceled(true);
+        EntityRenderState state = disguise.state();
+        state.lightCoords = event.getRenderState().lightCoords;
+        state.nameTag = event.getRenderState().nameTag;
+        state.nameTagAttachment = event.getRenderState().nameTagAttachment;
+        PoseStack poseStack = event.getPoseStack();
+        poseStack.pushPose();
+        poseStack.translate(0.0D, disguise.yOff(), 0.0D);
+        poseStack.scale(disguise.scale(), disguise.scale(), disguise.scale());
+        try {
+            disguise.renderer().submit(state, poseStack, event.getSubmitNodeCollector(), new CameraRenderState());
+        } finally {
+            poseStack.popPose();
+        }
+    }
+
+    /** 替身不會自己 tick，步行與各種族的動作在這裡推進。 */
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
+            FAKES.clear();
+            FAILED.clear();
             return;
         }
-        syncLevelCache(mc.level);
-        if (FAILED_TYPES.contains(tf)) {
-            return;
-        }
-        Entity dummy = getDummy(mc.level, tf);
-        if (dummy == null) {
-            return;
-        }
-        try {
-            dummy.setPos(state.x, state.y, state.z);
-            dummy.xo = state.x;
-            dummy.yo = state.y;
-            dummy.zo = state.z;
-            dummy.xOld = state.x;
-            dummy.yOld = state.y;
-            dummy.zOld = state.z;
-            dummy.setYRot(state.bodyRot);
-            dummy.yRotO = state.bodyRot;
-            dummy.setXRot(state.xRot);
-            dummy.xRotO = state.xRot;
-            if (dummy instanceof LivingEntity le) {
-                le.yBodyRot = state.bodyRot;
-                le.yBodyRotO = state.bodyRot;
-                le.yHeadRot = state.bodyRot + state.yRot;
-                le.yHeadRotO = le.yHeadRot;
-                le.hurtTime = 0;
-                le.deathTime = 0;
-            }
-            EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
-            EntityRenderer<Entity, EntityRenderState> renderer =
-                    (EntityRenderer<Entity, EntityRenderState>) dispatcher.getRenderer(dummy);
-            if (renderer == null) {
+        FAKES.forEach((uuid, entry) -> {
+            Player player = mc.level.getPlayerByUUID(uuid);
+            if (player == null || !entry.id.equals(TransformHelper.getId(player)) || entry.fake.level() != mc.level) {
                 return;
             }
-            EntityRenderState ds = renderer.createRenderState();
-            renderer.extractRenderState(dummy, ds, state.partialTick);
-            ds.lightCoords = state.lightCoords;
-            ds.nameTag = null;
-            ds.scoreText = null;
-            ds.shadowRadius = 0.0F;
-            ds.shadowPieces.clear();
-            event.setCanceled(true);
+            entry.fake.walkAnimation.update(player.walkAnimation.speed(), 1.0F, 1.0F);
+            tickSpecial(entry, player);
+        });
+    }
 
-            PoseStack poseStack = event.getPoseStack();
-            SubmitNodeCollector collector = event.getSubmitNodeCollector();
-            poseStack.pushPose();
-            poseStack.rotateDegrees(Axis.YP, 0.0F);
-            renderer.submit(ds, poseStack, collector, new CameraRenderState());
-            poseStack.popPose();
-        } catch (Throwable t) {
-            logFailureOnce(tf, t);
+    private static void syncFake(LivingEntity fake, Player player, boolean copyHands) {
+        fake.snapTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+        fake.xo = player.xo;
+        fake.yo = player.yo;
+        fake.zo = player.zo;
+        fake.yRotO = player.yRotO;
+        fake.xRotO = player.xRotO;
+        fake.yBodyRot = player.yBodyRot;
+        fake.yBodyRotO = player.yBodyRotO;
+        fake.yHeadRot = player.yHeadRot;
+        fake.yHeadRotO = player.yHeadRotO;
+        fake.tickCount = player.tickCount;
+        fake.hurtTime = player.hurtTime;
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            boolean hidden = slot == EquipmentSlot.OFFHAND || slot == EquipmentSlot.MAINHAND && !copyHands;
+            ItemStack stack = hidden ? ItemStack.EMPTY : player.getItemBySlot(slot);
+            if (!ItemStack.matches(fake.getItemBySlot(slot), stack)) {
+                fake.setItemSlot(slot, stack.copy());
+            }
+        }
+    }
+
+    private static void tickSpecial(FakeEntry entry, Player player) {
+        LivingEntity fake = entry.fake;
+        if (fake instanceof Parrot parrot) {
+            boolean flying = player.walkAnimation.speed() > 0.08F
+                    || player.getDeltaMovement().horizontalDistance() > 0.03D;
+            parrot.oFlap = parrot.flap;
+            parrot.oFlapSpeed = parrot.flapSpeed;
+            parrot.flapSpeed = Math.clamp(parrot.flapSpeed + (flying ? 4.0F : -1.0F) * 0.3F, 0.0F, 1.0F);
+            parrot.flap += 0.2F + parrot.flapSpeed * 1.8F;
+            float target = flying ? 1.0F : 0.0F;
+            entry.yOff += (target - entry.yOff) * 0.08F;
+            if (Math.abs(target - entry.yOff) < 0.01F) {
+                entry.yOff = target;
+            }
+        } else if (fake instanceof Chicken chicken) {
+            boolean airborne = !player.onGround() && !player.isInWater() && !player.isInLava();
+            chicken.oFlap = chicken.flap;
+            chicken.oFlapSpeed = chicken.flapSpeed;
+            chicken.flapSpeed += (airborne ? 4.0F : -1.0F) * 0.3F;
+            chicken.flapSpeed = Math.clamp(chicken.flapSpeed, 0.0F, 1.0F);
+            if (airborne && chicken.flapping < 1.0F) {
+                chicken.flapping = 1.0F;
+            }
+            chicken.flapping *= 0.9F;
+            chicken.flap += chicken.flapping * 2.0F;
+        } else if (fake instanceof Squid squid) {
+            squid.oldTentacleMovement = squid.tentacleMovement;
+            squid.oldTentacleAngle = squid.tentacleAngle;
+            float move = player.walkAnimation.speed();
+            squid.tentacleMovement += 0.12F + Math.min(move * 0.08F, 0.4F);
+            squid.tentacleAngle = 0.55F + (float) Math.sin(player.tickCount * 0.12F) * 0.22F;
+            squid.xBodyRotO = squid.xBodyRot;
+        } else if (fake instanceof Slime || fake instanceof MagmaCube || fake instanceof Shulker) {
+            float base = TransformRegistry.configOf(entry.id).yOff();
+            boolean moving = player.walkAnimation.speed() > 0.08F
+                    || player.getDeltaMovement().horizontalDistance() > 0.03D;
+            if (moving) {
+                float amp = (fake instanceof Shulker) ? 0.18F : 0.25F;
+                float hop = Math.abs(Mth.sin(player.tickCount * 0.45F)) * amp;
+                entry.yOff = base + hop;
+            } else {
+                entry.yOff += (base - entry.yOff) * 0.3F;
+                if (Math.abs(base - entry.yOff) < 0.01F) {
+                    entry.yOff = base;
+                }
+            }
         }
     }
 }

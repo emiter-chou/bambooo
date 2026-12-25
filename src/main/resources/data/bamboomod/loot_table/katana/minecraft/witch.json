@@ -1,0 +1,72 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.5
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "minecraft:lily_pad",
+                    "modifier": [
+                      {
+                        "type": "minecraft:set_count",
+                        "count": {
+                          "type": "minecraft:uniform",
+                          "min": 1,
+                          "max": 5
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:entity",
+            "pools": [
+              {
+                "rolls": 1,
+                "condition": {
+                  "type": "minecraft:random_chance",
+                  "chance": 0.5
+                },
+                "entries": [
+                  {
+                    "type": "minecraft:item",
+                    "name": "minecraft:glass_bottle",
+                    "modifier": [
+                      {
+                        "type": "minecraft:set_count",
+                        "count": {
+                          "type": "minecraft:uniform",
+                          "min": 1,
+                          "max": 5
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

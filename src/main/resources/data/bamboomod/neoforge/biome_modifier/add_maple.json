@@ -1,0 +1,15 @@
+{
+  "type": "bamboomod:filtered_features",
+  "any_of": [
+    "#minecraft:is_forest",
+    "#c:is_mountain"
+  ],
+  "all_of": [
+    "#c:is_cold"
+  ],
+  "features": [
+    "bamboomod:maple_placed",
+    "bamboomod:maple_big_placed"
+  ],
+  "step": "vegetal_decoration"
+}

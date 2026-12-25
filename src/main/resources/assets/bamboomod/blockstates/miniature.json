@@ -1,6 +1,30 @@
 {
   "variants": {
-    "enabled=false": { "model": "bamboomod:block/miniature" },
-    "enabled=true": { "model": "bamboomod:block/miniature" }
+    "facing=down": {
+      "model": "bamboomod:block/miniature"
+    },
+    "facing=up": {
+      "model": "bamboomod:block/miniature",
+      "x": 180
+    },
+    "facing=south": {
+      "model": "bamboomod:block/miniature",
+      "x": 90
+    },
+    "facing=west": {
+      "model": "bamboomod:block/miniature",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "bamboomod:block/miniature",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "bamboomod:block/miniature",
+      "x": 90,
+      "y": 270
+    }
   }
 }

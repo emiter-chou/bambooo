@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "S  ",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": "minecraft:cobblestone",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "bamboomod:millstone"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

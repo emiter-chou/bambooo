@@ -1,0 +1,16 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "bamboomod:huton"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

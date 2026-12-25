@@ -1,0 +1,13 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:straw",
+    "bamboomod:bean"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_natto"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

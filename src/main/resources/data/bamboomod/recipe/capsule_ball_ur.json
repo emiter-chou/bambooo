@@ -1,15 +1,8 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_transmute",
   "category": "misc",
-  "pattern": [
-    " C ",
-    "CNC",
-    " C "
-  ],
-  "key": {
-    "C": "bamboomod:capsule_ball_sr",
-    "N": "minecraft:nether_star"
-  },
+  "input": "bamboomod:capsule_ball_sr",
+  "material": "minecraft:slime_ball",
   "result": {
     "id": "bamboomod:capsule_ball_ur"
   }

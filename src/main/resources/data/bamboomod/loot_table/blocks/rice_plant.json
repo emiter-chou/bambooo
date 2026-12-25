@@ -1,11 +1,11 @@
 {
   "type": "minecraft:block",
+  "modifier": {
+    "type": "minecraft:explosion_decay"
+  },
   "pools": [
     {
       "rolls": 1,
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      },
       "entries": [
         {
           "type": "minecraft:item",
@@ -19,13 +19,38 @@
         "type": "minecraft:match_block",
         "blocks": "bamboomod:rice_plant",
         "state": {
-          "age": "7"
+          "age": "4"
         }
       },
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "bamboomod:rawrice"
+          "name": "bamboomod:riceseed",
+          "modifier": {
+            "type": "minecraft:apply_bonus",
+            "enchantment": "minecraft:fortune",
+            "formula": "minecraft:binomial_with_bonus_count",
+            "parameters": {
+              "extra": 3,
+              "probability": 0.5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "bamboomod:rice_plant",
+        "state": {
+          "age": "4"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bamboomod:straw"
         }
       ]
     }

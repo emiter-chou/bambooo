@@ -1,5 +1,11 @@
 package ruby.bamboo.item;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.network.chat.Component;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -27,7 +33,7 @@ public class GardenSpadeItem extends Item {
         BlockPos pos = context.getClickedPos();
         if (context.getClickedFace() != Direction.DOWN && level.isEmptyBlock(pos.above())) {
             Block b = level.getBlockState(pos).getBlock();
-            if (b == Blocks.DIRT || b == Blocks.GRASS_BLOCK || b == Blocks.COARSE_DIRT || b == Blocks.PODZOL || b == Blocks.ROOTED_DIRT) {
+            if (b == Blocks.DIRT || b == Blocks.GRASS_BLOCK) {
                 Player player = context.getPlayer();
                 level.playSound(player, pos, SoundEvents.SHOVEL_FLATTEN, SoundSource.BLOCKS, 1.0F, 1.0F);
                 if (!level.isClientSide()) {
@@ -42,5 +48,11 @@ public class GardenSpadeItem extends Item {
             }
         }
         return InteractionResult.PASS;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
+            Consumer<Component> builder, TooltipFlag flag) {
+        builder.accept(Component.translatable("tooltip.bamboomod.garden_spade").withStyle(ChatFormatting.AQUA));
     }
 }

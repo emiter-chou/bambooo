@@ -1,0 +1,15 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "minecraft:oak_planks",
+    "minecraft:oak_planks",
+    "minecraft:diamond",
+    "minecraft:stick"
+  ],
+  "result": {
+    "id": "bamboomod:paddy_field_hoe"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

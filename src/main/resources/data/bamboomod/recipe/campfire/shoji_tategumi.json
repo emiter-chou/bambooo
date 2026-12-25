@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "XYX",
+    "XXX",
+    "XYX"
+  ],
+  "key": {
+    "X": "minecraft:stick",
+    "Y": "minecraft:paper"
+  },
+  "result": {
+    "id": "bamboomod:shoji_tategumi",
+    "count": 2
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

@@ -5,6 +5,6 @@ import ruby.bamboo.core.init.BambooBlocks;
 
 public class GinkgoSaplingBlock extends BambooSaplingBlock {
     public GinkgoSaplingBlock(BlockBehaviour.Properties properties) {
-        super(BambooBlocks.GINKGO_LOG, BambooBlocks.GINKGO_LEAVE, false, properties);
+        super("ginkgo", BambooBlocks.GINKGO_LOG, BambooBlocks.GINKGO_LEAVE, properties);
     }
 }

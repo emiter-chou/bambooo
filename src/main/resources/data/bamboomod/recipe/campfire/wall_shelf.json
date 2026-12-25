@@ -1,0 +1,15 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "WW"
+  ],
+  "key": {
+    "W": "#minecraft:planks"
+  },
+  "result": {
+    "id": "bamboomod:wall_shelf"
+  },
+  "experience": 0.0,
+  "cookingtime": 100,
+  "fuel_cost": 100
+}

@@ -46,22 +46,22 @@ public class WallShelfBlockRenderer implements BlockEntityRenderer<WallShelfBloc
 
     @Override
     public void submit(WallShelfRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        poseStack.pushPose();
-        poseStack.translate(0.5D, 0.52D, 0.5D);
-        poseStack.rotateDegrees(Axis.YP, -state.facing.toYRot());
+        // 面向牆壁時左右各偏 0.25，往牆邊偏 0.25
+        Direction toRight = state.facing.getClockWise();
+        this.submitItem(state, state.right, toRight, poseStack, collector);
+        this.submitItem(state, state.left, toRight.getOpposite(), poseStack, collector);
+    }
 
+    private void submitItem(WallShelfRenderState state, ItemStackRenderState item, Direction side, PoseStack poseStack, SubmitNodeCollector collector) {
+        if (item.isEmpty()) {
+            return;
+        }
         poseStack.pushPose();
-        poseStack.translate(-0.22D, 0.0D, -0.22D);
-        poseStack.scale(0.35F, 0.35F, 0.35F);
-        state.left.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
-        poseStack.popPose();
-
-        poseStack.pushPose();
-        poseStack.translate(0.22D, 0.0D, -0.22D);
-        poseStack.scale(0.35F, 0.35F, 0.35F);
-        state.right.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
-        poseStack.popPose();
-
+        poseStack.translate(0.5D + (side.getStepX() + state.facing.getStepX()) * 0.25D, item.usesBlockLight() ? 0.5D : 0.6D,
+                0.5D + (side.getStepZ() + state.facing.getStepZ()) * 0.25D);
+        poseStack.rotateDegrees(Axis.YP, state.facing.getAxis() == Direction.Axis.X ? 90.0F : 180.0F);
+        poseStack.scale(0.5F, 0.5F, 0.5F);
+        item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
         poseStack.popPose();
     }
 }

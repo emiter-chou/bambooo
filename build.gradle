@@ -13,8 +13,25 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
 neoForge {
     version = project.neo_version
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        bamboomodtest {
+            sourceSet(sourceSets.gametest)
+        }
+    }
 
     runs {
         client {
@@ -28,15 +45,20 @@ neoForge {
             programArgument '--nogui'
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
+        // headless 自動測試：gradlew runGameTestServer（結束碼 = 失敗的必要測試數）
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest')
+            sourceSet = sourceSets.gametest
+            loadedMods = [mods.bamboomod, mods.bamboomodtest]
+            programArguments.addAll '--report', project.file('build/gametest-report.xml').absolutePath
+            if (project.hasProperty('tests')) {
+                programArguments.addAll '--tests', project.property('tests').toString()
+            }
+        }
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
-        }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
+            logLevel = name == 'gameTestServer' ? org.slf4j.event.Level.INFO : org.slf4j.event.Level.DEBUG
         }
     }
 }
@@ -45,9 +67,25 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
     mavenCentral()
+    exclusiveContent {
+        forRepository { maven { name = 'BlameJared'; url = 'https://maven.blamejared.com' } }
+        filter {
+            includeGroup 'mezz.jei'
+            includeGroupAndSubgroups 'net.mezzdev'
+        }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 dependencies {
+    // 相容外掛只在編譯時需要；玩家沒裝 JEI／Jade 也能正常遊玩
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    compileOnly "maven.modrinth:jade:${jade_version}"
+    gametestCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
@@ -81,4 +119,34 @@ tasks.named('jar', Jar).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+// 由 *Tests.java 的 done(...) / gap(...) 產生 datapack 形式的 test_instance。
+// NeoForge 在正式環境（Prism）會停用 RegisterGameTestsEvent，datapack 形式則兩邊都能用。
+def generateGameTestInstances = tasks.register('generateGameTestInstances') {
+    def sources = fileTree('src/gametest/java/ruby/bamboo/gametest') { include '*Tests.java' }
+    def outDir = layout.buildDirectory.dir('generated/sources/gametest')
+    inputs.files sources
+    outputs.dir outDir
+    doLast {
+        def root = outDir.get().asFile
+        root.deleteDir()
+        (sources.files.sort().collect { it.getText('UTF-8') }.join('\n') =~ /(?m)^\s+(done|gap)\("([a-z0-9_\/]+)", (\d+),/).each { m ->
+            def id = "bamboomodtest:${m[1]}/${m[2]}"
+            def f = new File(root, "data/bamboomodtest/test_instance/${m[1]}/${m[2]}.json")
+            f.parentFile.mkdirs()
+            f.setText(groovy.json.JsonOutput.toJson([
+                    type: 'minecraft:function', environment: 'minecraft:default', function: id,
+                    structure: 'bamboomodtest:platform', max_ticks: m[3] as int, setup_ticks: 1,
+                    required: m[1] == 'done', padding: 4, sky_access: true]), 'UTF-8')
+        }
+    }
+}
+sourceSets.gametest.resources.srcDir generateGameTestInstances
+
+// 給 Prism 用的測試模組 jar（正式 jar 不含任何測試內容）
+tasks.register('gametestJar', Jar) {
+    group = 'build'
+    archiveBaseName = 'bamboomodtest'
+    from sourceSets.gametest.output
 }

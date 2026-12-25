@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "X",
+    "X",
+    "Y"
+  ],
+  "key": {
+    "X": "minecraft:iron_ingot",
+    "Y": "#c:bamboo"
+  },
+  "result": {
+    "id": "bamboomod:commonkatana"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

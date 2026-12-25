@@ -1,5 +1,6 @@
 package ruby.bamboo.item;
 
+import ruby.bamboo.util.BlockSounds;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -119,7 +120,7 @@ public class Sack extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!hasContent(stack) || player.isShiftKeyDown()) {
+        if (!hasContent(stack)) {
             if (!level.isClientSide()) {
                 player.openMenu(new SimpleMenuProvider(
                         (id, inv, p) -> new SackMenu(id, inv),
@@ -200,7 +201,7 @@ public class Sack extends Item {
         if (res.consumesAction()) {
             int next = getCount(sackStack) - 1;
             setCount(sackStack, next);
-            level.playSound(null, pos, next > 0 ? SoundEvents.ITEM_PICKUP : SoundEvents.ITEM_BREAK.value(), SoundSource.BLOCKS, 0.8F, 1.0F);
+            level.playSound(null, pos, next > 0 ? BlockSounds.placeOf(SoundEvents.STONE) : SoundEvents.ITEM_BREAK.value(), SoundSource.BLOCKS, 0.8F, 1.0F);
             return InteractionResult.SUCCESS;
         }
         return res;

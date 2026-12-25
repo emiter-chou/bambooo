@@ -1,6 +1,11 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "bamboomod:item/capsule_ball"
+    "model": "bamboomod:item/capsule_ball",
+    "tints": [
+      {
+        "type": "bamboomod:item_content"
+      }
+    ]
   }
 }

@@ -18,10 +18,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import ruby.bamboo.BambooMod;
-import ruby.bamboo.block.SpringBlock;
 import ruby.bamboo.block.SpringColor;
+import ruby.bamboo.block.SpringWaterBlock;
 import ruby.bamboo.core.init.BambooBlocks;
-import ruby.bamboo.core.init.SpringFluids;
 
 @EventBusSubscriber(modid = BambooMod.MOD_ID)
 public final class SpringSoakHandler {
@@ -29,9 +28,12 @@ public final class SpringSoakHandler {
     private static final Map<SpringColor, Integer> COLOR_GROUP = new EnumMap<>(SpringColor.class);
     private static final List<Holder<MobEffect>> RARE_EFFECTS = List.of(
             MobEffects.REGENERATION,
+            MobEffects.HEALTH_BOOST,
             MobEffects.ABSORPTION,
+            MobEffects.SATURATION,
             MobEffects.LUCK,
             MobEffects.SLOW_FALLING,
+            MobEffects.CONDUIT_POWER,
             MobEffects.DOLPHINS_GRACE
     );
 
@@ -53,11 +55,6 @@ public final class SpringSoakHandler {
     private SpringSoakHandler() {
     }
 
-    private static boolean isSpringFluid(Level level, BlockPos pos) {
-        var f = level.getFluidState(pos).getType();
-        return f == SpringFluids.SPRING_WATER_SOURCE.get();
-    }
-
     @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof LivingEntity entity)) {
@@ -67,17 +64,20 @@ public final class SpringSoakHandler {
         if (level.isClientSide() || (level.getGameTime() & 63L) != 0L || !entity.isAlive() || entity.isSpectator()) {
             return;
         }
-        BlockPos feet = entity.blockPosition();
-        BlockPos eye = BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
-        if (!isSpringFluid(level, feet) && !isSpringFluid(level, eye)) {
-            return;
+        BlockPos center = entity.blockPosition();
+        if (!level.getBlockState(center).is(BambooBlocks.SPRING_WATER.get())) {
+            center = BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
+            if (!level.getBlockState(center).is(BambooBlocks.SPRING_WATER.get())) {
+                return;
+            }
         }
 
+        // 身邊 3×3 的水色；不同顏色的溫泉相接處會混合出其他效果
         Set<SpringColor> distinct = EnumSet.noneOf(SpringColor.class);
-        for (BlockPos p : BlockPos.betweenClosed(feet.offset(-4, -2, -4), feet.offset(4, 2, 4))) {
+        for (BlockPos p : BlockPos.betweenClosed(center.offset(-1, 0, -1), center.offset(1, 0, 1))) {
             BlockState s = level.getBlockState(p);
-            if (s.is(BambooBlocks.SPRING_BLOCK.get())) {
-                SpringColor c = s.getValue(SpringBlock.COLOR);
+            if (s.is(BambooBlocks.SPRING_WATER.get())) {
+                SpringColor c = s.getValue(SpringWaterBlock.COLOR);
                 if (c == SpringColor.BLACK || c == SpringColor.VANILLA) {
                     c = SpringColor.DEFAULT;
                 }
@@ -109,7 +109,7 @@ public final class SpringSoakHandler {
         }
         int groupCount = groups.size() + (hasDefault ? 1 : 0);
         if (groupCount == 1 && representative != null) {
-            apply(entity, GROUP_EFFECT.get(representative), 400, 0);
+            apply(entity, GROUP_EFFECT.get(representative), 6000, 0);
         } else if (groupCount == 2) {
             int hash = 0;
             for (int g : groups) {
@@ -118,7 +118,7 @@ public final class SpringSoakHandler {
             if (hasDefault) {
                 hash = hash * 31 + 99;
             }
-            apply(entity, RARE_EFFECTS.get(Math.abs(hash) % RARE_EFFECTS.size()), 400, 0);
+            apply(entity, RARE_EFFECTS.get(Math.abs(hash) % RARE_EFFECTS.size()), 6000, 0);
         } else if (groupCount >= 3) {
             apply(entity, MobEffects.POISON, 100, 0);
         }

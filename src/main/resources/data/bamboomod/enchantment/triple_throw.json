@@ -3,10 +3,19 @@
     "translate": "enchantment.bamboomod.triple_throw"
   },
   "supported_items": "#bamboomod:bracelet_enchantable",
-  "weight": 1,
+  "weight": 2,
   "max_level": 1,
-  "min_cost": { "base": 1, "per_level_above_first": 10 },
-  "max_cost": { "base": 21, "per_level_above_first": 10 },
-  "anvil_cost": 2,
-  "slots": ["mainhand"]
+  "min_cost": {
+    "base": 25,
+    "per_level_above_first": 0
+  },
+  "max_cost": {
+    "base": 55,
+    "per_level_above_first": 0
+  },
+  "anvil_cost": 4,
+  "slots": [
+    "mainhand"
+  ],
+  "exclusive_set": "bamboomod:double_throw"
 }

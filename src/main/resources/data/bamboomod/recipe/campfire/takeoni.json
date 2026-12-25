@@ -1,0 +1,14 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:rawrice",
+    "bamboomod:seaweed",
+    "bamboomod:bamboo_shoot"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_takeoni"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

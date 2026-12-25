@@ -8,6 +8,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
@@ -27,7 +28,6 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 import ruby.bamboo.block.MillStoneBlock;
 import ruby.bamboo.core.init.BambooBlockEntities;
-import ruby.bamboo.crafting.grind.GrindManager;
 import ruby.bamboo.crafting.grind.GrindRecipe;
 import ruby.bamboo.gui.MillStoneMenu;
 
@@ -55,19 +55,28 @@ public class MillStoneBlockEntity extends BlockEntity implements WorldlyContaine
     public static void tick(Level level, BlockPos pos, BlockState state, MillStoneBlockEntity mill) {
         if (level.isClientSide()) {
             mill.clientTick(level, state);
-        } else {
-            mill.serverTick(level);
+        } else if (level instanceof ServerLevel serverLevel) {
+            mill.serverTick(serverLevel);
         }
     }
 
-    private void serverTick(Level level) {
+    public int getGrindTime() {
+        return grindTime;
+    }
+
+    /** 正在磨的材料；開始時已從材料格扣除。 */
+    public Item getGrindingItem() {
+        return grindingItem;
+    }
+
+    private void serverTick(ServerLevel level) {
         boolean dirty = false;
         if (grindTime == 0) {
-            GrindRecipe recipe = GrindManager.getOutput(items.get(0));
+            GrindRecipe recipe = GrindRecipe.find(items.get(0), level);
             if (recipe != null && canStoreResult(recipe)) {
                 currentRecipe = recipe;
                 grindingItem = items.get(0).getItem();
-                items.get(0).shrink(recipe.input().count());
+                items.get(0).shrink(recipe.count());
                 if (items.get(0).isEmpty()) {
                     items.set(0, ItemStack.EMPTY);
                 }
@@ -83,10 +92,10 @@ public class MillStoneBlockEntity extends BlockEntity implements WorldlyContaine
             grindTime++;
             if (grindTime > MAX_GRINDTIME) {
                 grindTime = 0;
-                GrindRecipe r = currentRecipe != null ? currentRecipe : GrindManager.getByItem(grindingItem);
+                GrindRecipe r = currentRecipe != null ? currentRecipe : GrindRecipe.findByItem(grindingItem, level);
                 if (r != null) {
                     mergeIntoSlot(1, r.output());
-                    if (r.hasBonus() && r.bonus() != null && level.getRandom().nextFloat() <= r.bonusWeight()) {
+                    if (r.hasBonus() && level.getRandom().nextFloat() <= r.bonusChance()) {
                         mergeIntoSlot(2, r.bonus());
                     }
                 }
@@ -105,15 +114,17 @@ public class MillStoneBlockEntity extends BlockEntity implements WorldlyContaine
         if (state.hasProperty(MillStoneBlock.GRINDING) && state.getValue(MillStoneBlock.GRINDING)) {
             int motion = state.getValue(MillStoneBlock.GRIND_MOTION);
             prevRoll = roll;
-            roll += Math.max(motion, 1) * 3.0F;
-            if (grindingItem != Items.AIR && level.getRandom().nextFloat() < 0.35F) {
+            roll += Math.max(motion, 1);
+            if (grindingItem != Items.AIR) {
                 double x = worldPosition.getX() + 0.5D + (level.getRandom().nextDouble() - 0.5D) * 0.6D;
                 double y = worldPosition.getY() + 1.0D;
                 double z = worldPosition.getZ() + 0.5D + (level.getRandom().nextDouble() - 0.5D) * 0.6D;
-                level.addParticle(new ItemParticleOption(ParticleTypes.ITEM, grindingItem), x, y, z, 0.0D, 0.08D, 0.0D);
+                level.addParticle(new ItemParticleOption(ParticleTypes.ITEM, grindingItem), x, y, z,
+                        (level.getRandom().nextDouble() - 0.5D) * 0.1D, level.getRandom().nextDouble() * 0.1D + 0.05D, (level.getRandom().nextDouble() - 0.5D) * 0.1D);
             }
         } else {
-            prevRoll = roll;
+            roll = 0.0F;
+            prevRoll = 0.0F;
         }
     }
 
@@ -135,10 +146,10 @@ public class MillStoneBlockEntity extends BlockEntity implements WorldlyContaine
         if (s1.isEmpty() && s2.isEmpty()) {
             return true;
         }
-        if (!s1.isEmpty() && !ItemStack.isSameItemSameComponents(s1, out)) {
+        if (!s2.isEmpty() && !recipe.hasBonus() || !s1.isEmpty() && !ItemStack.isSameItemSameComponents(s1, out)) {
             return false;
         }
-        if (recipe.hasBonus() && recipe.bonus() != null && !s2.isEmpty()
+        if (recipe.hasBonus() && !s2.isEmpty()
                 && !ItemStack.isSameItemSameComponents(s2, recipe.bonus())) {
             return false;
         }
@@ -146,7 +157,7 @@ public class MillStoneBlockEntity extends BlockEntity implements WorldlyContaine
         if (r1 > Math.min(getMaxStackSize(), out.getMaxStackSize())) {
             return false;
         }
-        if (recipe.hasBonus() && recipe.bonus() != null) {
+        if (recipe.hasBonus()) {
             int r2 = s2.isEmpty() ? recipe.bonus().getCount() : s2.getCount() + recipe.bonus().getCount();
             return r2 <= Math.min(getMaxStackSize(), recipe.bonus().getMaxStackSize());
         }

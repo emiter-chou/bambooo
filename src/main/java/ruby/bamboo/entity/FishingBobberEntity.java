@@ -1,98 +1,161 @@
 package ruby.bamboo.entity;
 
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.core.UUIDUtil;
+import ruby.bamboo.util.NbtUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
-import ruby.bamboo.core.fishing.FishingManager;
 import ruby.bamboo.core.init.BambooEntities;
 
+import java.util.UUID;
+import ruby.bamboo.core.init.BambooItems;
+import ruby.bamboo.item.BambooRodItem;
+
+/**
+ * Fishing bobber. Cast, bob, return with optional hooked item.
+ */
 public class FishingBobberEntity extends Entity {
-    private static final EntityDataAccessor<Boolean> DATA_BITING = SynchedEntityData.defineId(
-            FishingBobberEntity.class, EntityDataSerializers.BOOLEAN);
 
-    private @Nullable Player owner;
-    private int waitTicks = 120;
-    private int biteTicks;
-    private int bonusPower;
+    private static final EntityDataAccessor<Integer> DATA_OWNER_ID = SynchedEntityData.defineId(FishingBobberEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_ANCHOR_X = SynchedEntityData.defineId(FishingBobberEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_ANCHOR_Y = SynchedEntityData.defineId(FishingBobberEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_ANCHOR_Z = SynchedEntityData.defineId(FishingBobberEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<ItemStack> DATA_CARRIED = SynchedEntityData.defineId(FishingBobberEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Boolean> DATA_RETURNING = SynchedEntityData.defineId(FishingBobberEntity.class, EntityDataSerializers.BOOLEAN);
 
-    public FishingBobberEntity(EntityType<? extends FishingBobberEntity> type, Level level) {
+    private Player owner;
+    private UUID ownerUUID;
+    private Vec3 anchor = Vec3.ZERO;
+    private int returnTicks = 0;
+
+    public FishingBobberEntity(EntityType<?> type, Level level) {
         super(type, level);
+        this.noPhysics = true;
     }
 
-    public FishingBobberEntity(Level level, Player owner, int bonusPower) {
+    public FishingBobberEntity(Level level, Player owner, Vec3 pos) {
         this(BambooEntities.FISHING_BOBBER.get(), level);
         this.owner = owner;
-        this.bonusPower = bonusPower;
-        this.waitTicks = Math.max(30, 140 - bonusPower * 12 + level.getRandom().nextInt(60));
-        this.setPos(owner.getX(), owner.getEyeY() - 0.1D, owner.getZ());
-        this.setDeltaMovement(owner.getLookAngle().scale(0.85D));
+        this.ownerUUID = owner.getUUID();
+        setAnchorSynced(pos);
+        this.setPos(pos);
+        this.setNoGravity(true);
     }
 
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_BITING, false);
+    private void setAnchorSynced(Vec3 v) {
+        this.anchor = v;
+        try {
+            this.entityData.set(DATA_ANCHOR_X, (float) v.x);
+            this.entityData.set(DATA_ANCHOR_Y, (float) v.y);
+            this.entityData.set(DATA_ANCHOR_Z, (float) v.z);
+        } catch (Exception ignored) {}
     }
 
-    public boolean isBiting() {
-        return this.entityData.get(DATA_BITING);
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (!this.level().isClientSide() && (owner == null || !owner.isAlive() || this.distanceToSqr(owner) > 1024.0D)) {
-            this.discard();
-            return;
+    public void setOwner(Player player) {
+        this.owner = player;
+        if (player != null) {
+            this.ownerUUID = player.getUUID();
+            try {
+                this.entityData.set(DATA_OWNER_ID, player.getId());
+            } catch (Exception ignored) {}
         }
-        boolean inWater = this.level().getFluidState(this.blockPosition()).is(FluidTags.WATER);
-        Vec3 v = this.getDeltaMovement();
-        if (inWater) {
-            this.setDeltaMovement(v.x * 0.6D, 0.04D, v.z * 0.6D);
-        } else {
-            this.setDeltaMovement(v.x * 0.96D, v.y - 0.04D, v.z * 0.96D);
-        }
-        this.setPos(this.getX() + this.getDeltaMovement().x, this.getY() + this.getDeltaMovement().y, this.getZ() + this.getDeltaMovement().z);
+    }
 
-        if (!this.level().isClientSide() && inWater) {
-            if (biteTicks > 0) {
-                biteTicks--;
-                if (biteTicks == 0) {
-                    this.entityData.set(DATA_BITING, false);
-                    this.waitTicks = 80 + this.random.nextInt(60);
+    public Player getOwnerPlayer() {
+        if (owner != null && !owner.isRemoved()) return owner;
+        int id = -1;
+        try { id = this.entityData.get(DATA_OWNER_ID); } catch (Exception ignored) {}
+        if (id != -1) {
+            Entity e = level().getEntity(id);
+            if (e instanceof Player p) {
+                owner = p;
+                if (ownerUUID == null) ownerUUID = p.getUUID();
+                return p;
+            }
+        }
+        if (ownerUUID != null && level() instanceof ServerLevel sl) {
+            Entity e = sl.getEntity(ownerUUID);
+            if (e instanceof Player p) {
+                owner = p;
+                return p;
+            }
+        }
+        try {
+            for (Player p : level().getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(64))) {
+                if (p.getUUID().equals(ownerUUID)) { owner = p; return p; }
+            }
+        } catch (Exception ignored) {}
+        return owner;
+    }
+
+    public Vec3 getAnchor() {
+        if (level().isClientSide()) {
+            try {
+                float x = this.entityData.get(DATA_ANCHOR_X);
+                float y = this.entityData.get(DATA_ANCHOR_Y);
+                float z = this.entityData.get(DATA_ANCHOR_Z);
+                if (x == 0 && y == 0 && z == 0) {
+                    if (anchor != Vec3.ZERO) return anchor;
+                    return this.position();
                 }
-            } else if (--waitTicks <= 0) {
-                this.entityData.set(DATA_BITING, true);
-                this.biteTicks = 50;
-                this.level().playSound(null, this.blockPosition(), SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.PLAYERS, 0.9F, 1.0F);
-                ((ServerLevel) this.level()).sendParticles(ParticleTypes.SPLASH, this.getX(), this.getY() + 0.1D, this.getZ(), 10, 0.2D, 0.1D, 0.2D, 0.1D);
+                return new Vec3(x, y, z);
+            } catch (Exception e) {
+                return anchor != Vec3.ZERO ? anchor : this.position();
             }
         }
+        return anchor;
     }
 
-    public void reelIn(Player player) {
-        if (!this.level().isClientSide() && isBiting()) {
-            ItemStack catchItem = FishingManager.rollCatch(this.random, this.bonusPower);
-            if (!player.getInventory().add(catchItem)) {
-                player.spawnAtLocation((ServerLevel) this.level(), catchItem);
-            }
-            this.level().playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.7F, 1.2F);
-        }
-        this.discard();
+    public boolean isReturning() {
+        try { return this.entityData.get(DATA_RETURNING); } catch (Exception e) { return false; }
+    }
+
+    public void setReturning(boolean v) {
+        try { this.entityData.set(DATA_RETURNING, v); } catch (Exception ignored) {}
+    }
+
+    public ItemStack getCarried() {
+        try { return this.entityData.get(DATA_CARRIED); } catch (Exception e) { return ItemStack.EMPTY; }
+    }
+
+    public void setCarried(ItemStack stack) {
+        try { this.entityData.set(DATA_CARRIED, stack.copy()); } catch (Exception ignored) {}
+    }
+
+    public void startReturn(ItemStack carried) {
+        if (carried != null && !carried.isEmpty()) setCarried(carried);
+        else setCarried(ItemStack.EMPTY);
+        setReturning(true);
+        returnTicks = 0;
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return passenger instanceof ItemEntity;
+    }
+
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+        return new Vec3(0.0D, -0.3D, 0.0D);
+    }
+
+    @Override
+    public boolean shouldRiderSit() {
+        return false;
     }
 
     @Override
@@ -100,11 +163,193 @@ public class FishingBobberEntity extends Entity {
         return false;
     }
 
-    @Override
-    protected void readAdditionalSaveData(ValueInput input) {
+    private boolean isHoldingRod(Player p) {
+        try {
+            var rod = BambooItems.BAMBOO_ROD.get();
+            return p.getMainHandItem().is(rod) || p.getOffhandItem().is(rod);
+        } catch (Exception e) {
+            return p.getMainHandItem().getItem() instanceof BambooRodItem
+                    || p.getOffhandItem().getItem() instanceof BambooRodItem;
+        }
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_OWNER_ID, -1);
+        builder.define(DATA_ANCHOR_X, 0.0F);
+        builder.define(DATA_ANCHOR_Y, 0.0F);
+        builder.define(DATA_ANCHOR_Z, 0.0F);
+        builder.define(DATA_CARRIED, ItemStack.EMPTY);
+        builder.define(DATA_RETURNING, false);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (owner != null && this.entityData.get(DATA_OWNER_ID) == -1) {
+            try { this.entityData.set(DATA_OWNER_ID, owner.getId()); } catch (Exception ignored) {}
+        }
+        if (!level().isClientSide() && anchor != Vec3.ZERO && !isReturning()) {
+            try {
+                this.entityData.set(DATA_ANCHOR_X, (float) anchor.x);
+                this.entityData.set(DATA_ANCHOR_Y, (float) anchor.y);
+                this.entityData.set(DATA_ANCHOR_Z, (float) anchor.z);
+            } catch (Exception ignored) {}
+        }
+
+        if (isReturning()) {
+            Player p = getOwnerPlayer();
+            if (p == null || p.isRemoved() || !p.isAlive() || p.level() != this.level()) {
+                if (!level().isClientSide()) {
+                    dropAllPassengersAsItems();
+                    this.discard();
+                }
+                return;
+            }
+            if (!level().isClientSide() && !isHoldingRod(p)) {
+                dropAllPassengersAsItems();
+                this.discard();
+                return;
+            }
+            if (!level().isClientSide()) {
+                returnTicks++;
+                if (returnTicks > 20) {
+                    dropAllPassengersAsItems();
+                    this.discard();
+                    return;
+                }
+            }
+            Vec3 target = new Vec3(p.getX(), p.getY() + 0.9, p.getZ());
+            Vec3 pos = this.position();
+            Vec3 to = target.subtract(pos);
+            double dist = to.length();
+            if (dist < 0.7) {
+                if (!level().isClientSide()) {
+                    for (Entity passenger : this.getPassengers()) {
+                        if (passenger instanceof ItemEntity item) {
+                            ItemStack stack = item.getItem().copy();
+                            boolean added = p.getInventory().add(stack);
+                            if (!added) {
+                                ItemEntity drop = new ItemEntity(level(), p.getX(), p.getY() + 0.5, p.getZ(), stack);
+                                drop.setPickUpDelay(0);
+                                level().addFreshEntity(drop);
+                            } else {
+                                level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1.0F);
+                            }
+                        }
+                        passenger.discard();
+                    }
+                    ItemStack carried = getCarried();
+                    if (!carried.isEmpty()) {
+                        boolean added = p.getInventory().add(carried.copy());
+                        if (!added) {
+                            ItemEntity drop = new ItemEntity(level(), p.getX(), p.getY() + 0.5, p.getZ(), carried.copy());
+                            drop.setPickUpDelay(0);
+                            level().addFreshEntity(drop);
+                        }
+                        setCarried(ItemStack.EMPTY);
+                    }
+                    this.discard();
+                } else {
+                    this.setPos(target.x, target.y, target.z);
+                }
+                return;
+            }
+            double speed = 0.45 + Math.min(dist * 0.12, 0.85);
+            Vec3 motion = to.normalize().scale(speed);
+            motion = motion.add(0, 0.06, 0);
+            if (!level().isClientSide()) {
+                this.setPos(pos.add(motion));
+                this.setDeltaMovement(motion);
+            } else {
+                this.setPos(pos.add(motion.scale(0.85)));
+            }
+            if (!level().isClientSide() && p.distanceTo(this) > 64) {
+                dropAllPassengersAsItems();
+                this.discard();
+            }
+            return;
+        }
+
+        if (!level().isClientSide() && anchor != Vec3.ZERO) {
+            this.setPos(anchor.x, anchor.y, anchor.z);
+        } else if (level().isClientSide()) {
+            Vec3 a = getAnchor();
+            double bob = Math.sin(tickCount * 0.18) * 0.015;
+            this.setPos(a.x, a.y + bob, a.z);
+        } else {
+            double bob = Math.sin(tickCount * 0.18) * 0.015;
+            this.setPos(anchor.x, anchor.y + bob, anchor.z);
+        }
+
+        if (!level().isClientSide()) {
+            Player p = getOwnerPlayer();
+            if (p == null || p.isRemoved() || !p.isAlive()) {
+                this.discard();
+                return;
+            }
+            if (!isHoldingRod(p)) {
+                this.discard();
+                return;
+            }
+            if (p.distanceTo(this) > 64) {
+                this.discard();
+                return;
+            }
+            if (p.level() != this.level()) {
+                this.discard();
+            }
+        }
+    }
+
+    private void dropAllPassengersAsItems() {
+        if (level().isClientSide()) return;
+        for (Entity passenger : this.getPassengers()) {
+            if (passenger instanceof ItemEntity item) {
+                ItemStack stack = item.getItem().copy();
+                ItemEntity drop = new ItemEntity(level(), this.getX(), this.getY(), this.getZ(), stack);
+                drop.setPickUpDelay(10);
+                level().addFreshEntity(drop);
+            }
+            passenger.discard();
+        }
+        ItemStack carried = getCarried();
+        if (!carried.isEmpty()) {
+            ItemEntity drop = new ItemEntity(level(), this.getX(), this.getY(), this.getZ(), carried.copy());
+            drop.setPickUpDelay(10);
+            level().addFreshEntity(drop);
+            setCarried(ItemStack.EMPTY);
+        }
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput compound) {
+        if (ownerUUID != null) compound.store("Owner", UUIDUtil.CODEC, ownerUUID);
+        compound.putDouble("AnchorX", anchor.x);
+        compound.putDouble("AnchorY", anchor.y);
+        compound.putDouble("AnchorZ", anchor.z);
+        ItemStack carried = getCarried();
+        if (!carried.isEmpty()) NbtUtil.putStack(compound, "Carried", carried);
+        compound.putBoolean("Returning", isReturning());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput compound) {
+        if (compound.read("Owner", UUIDUtil.CODEC).isPresent()) ownerUUID = compound.read("Owner", UUIDUtil.CODEC).orElse(null);
+        anchor = new Vec3(compound.getDoubleOr("AnchorX", 0.0D), compound.getDoubleOr("AnchorY", 0.0D), compound.getDoubleOr("AnchorZ", 0.0D));
+        if (NbtUtil.has(compound, "Carried")) {
+            ItemStack s = NbtUtil.getStack(compound, "Carried");
+            setCarried(s);
+        }
+        if (NbtUtil.has(compound, "Returning")) setReturning(compound.getBooleanOr("Returning", false));
+        if (ownerUUID != null && level() instanceof ServerLevel sl) {
+            var e = sl.getEntity(ownerUUID);
+            if (e instanceof Player p) owner = p;
+        }
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return false;
     }
 }

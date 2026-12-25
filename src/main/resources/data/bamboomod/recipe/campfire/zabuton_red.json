@@ -1,0 +1,17 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "###",
+    "# #",
+    "###"
+  ],
+  "key": {
+    "#": "minecraft:red_wool"
+  },
+  "result": {
+    "id": "bamboomod:zabuton_red"
+  },
+  "experience": 0.1,
+  "cookingtime": 100,
+  "fuel_cost": 100
+}

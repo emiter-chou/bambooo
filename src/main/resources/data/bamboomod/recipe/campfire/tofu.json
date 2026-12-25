@@ -1,0 +1,13 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:bean",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_tofu"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

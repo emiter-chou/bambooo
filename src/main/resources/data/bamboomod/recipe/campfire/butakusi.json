@@ -1,0 +1,14 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "minecraft:porkchop",
+    "bamboomod:bamboo"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_butakusi",
+    "count": 2
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

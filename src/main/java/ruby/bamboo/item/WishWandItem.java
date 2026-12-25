@@ -1,25 +1,33 @@
 package ruby.bamboo.item;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import ruby.bamboo.client.BambooClientScreens;
+import ruby.bamboo.handler.WishEventHandler;
 
+/**
+ * デバッグ用願いワンド。
+ * 右クリックで願い入力画面を直接開く。耐久1で1回使用で破壊。
+ */
 public class WishWandItem extends Item {
-    public WishWandItem(Item.Properties properties) {
-        super(properties.durability(1));
+
+    public WishWandItem(Properties properties) {
+        super(properties);
     }
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide()) {
-            BambooClientScreens.openWish();
-        } else if (!player.getAbilities().instabuild) {
-            stack.hurtAndBreak(1, player, hand.asEquipmentSlot());
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+            // デバッグ用途: cooldown/chance をバイパスして直接願い発動
+            WishEventHandler.triggerForWand(sp);
+            if (!player.getAbilities().instabuild) {
+                stack.hurtAndBreak(1, player, hand);
+            }
         }
         return InteractionResult.SUCCESS;
     }

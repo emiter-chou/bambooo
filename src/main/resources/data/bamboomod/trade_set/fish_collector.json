@@ -1,0 +1,5 @@
+{
+  "amount": 1,
+  "random_sequence": "bamboomod:trade_set/fish_collector",
+  "trades": "#bamboomod:fish_collector"
+}

@@ -1,0 +1,15 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:bamboofood_mochi",
+    "minecraft:sugar",
+    "bamboomod:bean",
+    "bamboomod:bean"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_ohazunda"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

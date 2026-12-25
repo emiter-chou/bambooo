@@ -1,0 +1,14 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "minecraft:cod",
+    "bamboomod:flour"
+  ],
+  "result": {
+    "id": "bamboomod:fishing_bait",
+    "count": 3
+  },
+  "experience": 0.1,
+  "cookingtime": 100,
+  "fuel_cost": 50
+}

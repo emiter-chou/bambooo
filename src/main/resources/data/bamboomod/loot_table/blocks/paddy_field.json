@@ -9,7 +9,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "bamboomod:paddy_field"
+          "name": "minecraft:dirt"
         }
       ]
     }

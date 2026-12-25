@@ -1,0 +1,14 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:rawrice",
+    "bamboomod:seaweed",
+    "minecraft:salmon"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_sakeoni"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

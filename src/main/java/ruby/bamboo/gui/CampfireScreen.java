@@ -41,6 +41,14 @@ public class CampfireScreen extends AbstractContainerScreen<CampfireMenu> {
     }
 
     @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        if (this.isHovering(11, 9, 11, 49, graphics.mouseX(), graphics.mouseY())) {
+            graphics.setTooltipForNextFrame(this.font, Component.literal(this.menu.getFuelRatio() + "%"), graphics.mouseX(), graphics.mouseY());
+        }
+    }
+
+    @Override
     protected void extractLabels(GuiGraphicsExtractor graphics) {
         // Original campfire GUI renders no text labels.
     }

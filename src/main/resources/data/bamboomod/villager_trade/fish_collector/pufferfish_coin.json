@@ -1,0 +1,17 @@
+{
+  "wants": {
+    "id": "minecraft:pufferfish",
+    "count": 4,
+    "components": {
+      "minecraft:custom_data": {
+        "bamboo_size_class": "gold"
+      }
+    }
+  },
+  "gives": {
+    "id": "bamboomod:gacha_coin"
+  },
+  "max_uses": 1,
+  "xp": 10,
+  "reputation_discount": 0.05
+}

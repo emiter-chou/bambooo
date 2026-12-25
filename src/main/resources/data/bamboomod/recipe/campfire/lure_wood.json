@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    " F ",
+    " S ",
+    " B "
+  ],
+  "key": {
+    "F": "minecraft:feather",
+    "S": "minecraft:string",
+    "B": "#c:bamboo"
+  },
+  "result": {
+    "id": "bamboomod:lure_wood"
+  },
+  "experience": 0.2,
+  "cookingtime": 200,
+  "fuel_cost": 100
+}

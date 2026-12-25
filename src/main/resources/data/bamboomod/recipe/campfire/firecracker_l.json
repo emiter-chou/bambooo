@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    " P ",
+    "GMG",
+    " P "
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "G": "minecraft:gunpowder",
+    "M": "bamboomod:firecracker_m"
+  },
+  "result": {
+    "id": "bamboomod:firecracker_l"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

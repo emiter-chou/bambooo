@@ -1,0 +1,13 @@
+{
+  "type": "bamboomod:filtered_features",
+  "any_of": [
+    "#minecraft:is_forest",
+    "#c:is_mountain",
+    "#minecraft:is_jungle"
+  ],
+  "none_of": [
+    "#c:is_snowy"
+  ],
+  "features": "bamboomod:bamboo_shoot_placed",
+  "step": "vegetal_decoration"
+}

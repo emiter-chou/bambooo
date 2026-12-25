@@ -1,0 +1,17 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "XXX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": "minecraft:coal"
+  },
+  "result": {
+    "id": "minecraft:diamond"
+  },
+  "experience": 1.0,
+  "cookingtime": 1200,
+  "fuel_cost": 101200
+}

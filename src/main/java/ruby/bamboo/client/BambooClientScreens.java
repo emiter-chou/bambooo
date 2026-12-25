@@ -1,11 +1,10 @@
 package ruby.bamboo.client;
 
 import net.minecraft.client.Minecraft;
-import ruby.bamboo.client.gui.BlackjackScreen;
-import ruby.bamboo.client.gui.DaifugoScreen;
-import ruby.bamboo.client.gui.FreeCellScreen;
-import ruby.bamboo.client.gui.SkillStatusScreen;
-import ruby.bamboo.client.gui.SolitaireScreen;
+import ruby.bamboo.client.gui.trump.BlackjackScreen;
+import ruby.bamboo.client.gui.trump.FreeCellScreen;
+import ruby.bamboo.client.gui.StatusBookScreen;
+import ruby.bamboo.client.gui.trump.SolitaireScreen;
 import ruby.bamboo.client.gui.WishScreen;
 
 public final class BambooClientScreens {
@@ -17,7 +16,7 @@ public final class BambooClientScreens {
     }
 
     public static void openSkillStatus() {
-        Minecraft.getInstance().gui.setScreen(new SkillStatusScreen());
+        Minecraft.getInstance().gui.setScreen(new StatusBookScreen());
     }
 
     public static void openSolitaire() {
@@ -30,9 +29,5 @@ public final class BambooClientScreens {
 
     public static void openBlackjack() {
         Minecraft.getInstance().gui.setScreen(new BlackjackScreen());
-    }
-
-    public static void openDaifugo() {
-        Minecraft.getInstance().gui.setScreen(new DaifugoScreen());
     }
 }

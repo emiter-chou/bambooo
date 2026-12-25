@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "S#",
+    "#S"
+  ],
+  "key": {
+    "S": "bamboomod:sakura_planks",
+    "#": "minecraft:spruce_planks"
+  },
+  "result": {
+    "id": "bamboomod:checkered_pine",
+    "count": 4
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

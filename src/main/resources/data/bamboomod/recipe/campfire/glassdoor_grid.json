@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "XYX",
+    "XXX",
+    "XYX"
+  ],
+  "key": {
+    "X": "minecraft:stick",
+    "Y": "minecraft:glass_pane"
+  },
+  "result": {
+    "id": "bamboomod:glassdoor_grid",
+    "count": 2
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

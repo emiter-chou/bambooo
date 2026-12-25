@@ -1,0 +1,17 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "###",
+    "# #",
+    "###"
+  ],
+  "key": {
+    "#": "minecraft:gray_wool"
+  },
+  "result": {
+    "id": "bamboomod:zabuton_gray"
+  },
+  "experience": 0.1,
+  "cookingtime": 100,
+  "fuel_cost": 100
+}

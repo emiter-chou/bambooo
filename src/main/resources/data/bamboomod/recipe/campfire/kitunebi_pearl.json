@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "XXX",
+    " Y ",
+    "XXX"
+  ],
+  "key": {
+    "X": "minecraft:ender_pearl",
+    "Y": "minecraft:jack_o_lantern"
+  },
+  "result": {
+    "id": "bamboomod:kitunebi",
+    "count": 6
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

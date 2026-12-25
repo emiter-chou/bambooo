@@ -1,113 +1,126 @@
 package ruby.bamboo.block.entity;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
+import ruby.bamboo.block.CutBlock;
 import ruby.bamboo.core.init.BambooBlockEntities;
+import ruby.bamboo.core.init.BambooDataComponents;
 
+/** 一格之內可以拼進多塊不同材質的切塊。 */
 public class CutBlockEntity extends BlockEntity {
-    private static final int STEP = 2;
-    private static final int MIN_THICKNESS = 2;
-
-    private BlockState material = Blocks.OAK_PLANKS.defaultBlockState();
-    private int xMin = 0, yMin = 0, zMin = 0;
-    private int xMax = 16, yMax = 16, zMax = 16;
+    private List<CutPart> parts = List.of();
+    /** 目前的擺放方向是相對哪個朝向；方塊被結構或指令旋轉後，內容要跟著轉。 */
+    private Direction partsFacing;
+    private @Nullable VoxelShape shape;
 
     public CutBlockEntity(BlockPos pos, BlockState state) {
         super(BambooBlockEntities.CUT_BLOCK_BE.get(), pos, state);
+        this.partsFacing = state.getValue(CutBlock.FACING);
     }
 
-    public BlockState getMaterial() {
-        return material;
+    public List<CutPart> getParts() {
+        return this.parts;
     }
 
-    public void setMaterial(BlockState state) {
-        if (state != null && !state.isAir()) {
-            this.material = state;
-            syncToClient();
+    public void setParts(List<CutPart> parts) {
+        this.parts = List.copyOf(parts);
+        this.shape = null;
+        this.setChanged();
+        if (this.level != null) {
+            this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_ALL);
         }
     }
 
-    public int getXMin() { return xMin; }
-    public int getYMin() { return yMin; }
-    public int getZMin() { return zMin; }
-    public int getXMax() { return xMax; }
-    public int getYMax() { return yMax; }
-    public int getZMax() { return zMax; }
-
-    public void shrinkFace(Direction face) {
-        switch (face) {
-            case WEST -> { if (xMax - xMin > MIN_THICKNESS) xMin = Math.min(xMax - MIN_THICKNESS, xMin + STEP); }
-            case EAST -> { if (xMax - xMin > MIN_THICKNESS) xMax = Math.max(xMin + MIN_THICKNESS, xMax - STEP); }
-            case DOWN -> { if (yMax - yMin > MIN_THICKNESS) yMin = Math.min(yMax - MIN_THICKNESS, yMin + STEP); }
-            case UP -> { if (yMax - yMin > MIN_THICKNESS) yMax = Math.max(yMin + MIN_THICKNESS, yMax - STEP); }
-            case NORTH -> { if (zMax - zMin > MIN_THICKNESS) zMin = Math.min(zMax - MIN_THICKNESS, zMin + STEP); }
-            case SOUTH -> { if (zMax - zMin > MIN_THICKNESS) zMax = Math.max(zMin + MIN_THICKNESS, zMax - STEP); }
-        }
-        syncToClient();
+    public void add(CutPart part) {
+        List<CutPart> next = new ArrayList<>(this.parts);
+        next.add(part);
+        this.setParts(next);
     }
 
-    public void expandFace(Direction face) {
-        switch (face) {
-            case WEST -> xMin = Math.max(0, xMin - STEP);
-            case EAST -> xMax = Math.min(16, xMax + STEP);
-            case DOWN -> yMin = Math.max(0, yMin - STEP);
-            case UP -> yMax = Math.min(16, yMax + STEP);
-            case NORTH -> zMin = Math.max(0, zMin - STEP);
-            case SOUTH -> zMax = Math.min(16, zMax + STEP);
-        }
-        syncToClient();
+    public void remove(CutPart part) {
+        List<CutPart> next = new ArrayList<>(this.parts);
+        next.remove(part);
+        this.setParts(next);
     }
 
     public VoxelShape getShape() {
-        return Block.box(xMin, yMin, zMin, xMax, yMax, zMax);
+        if (this.shape == null) {
+            VoxelShape s = Shapes.empty();
+            for (CutPart part : this.parts) {
+                s = Shapes.or(s, part.shape());
+            }
+            this.shape = s;
+        }
+        return this.shape;
     }
 
-    public void syncToClient() {
-        setChanged();
-        if (this.level != null && !this.level.isClientSide()) {
-            this.level.sendBlockUpdated(this.worldPosition, getBlockState(), getBlockState(), 3);
+    @Override
+    public void setBlockState(BlockState state) {
+        super.setBlockState(state);
+        this.alignToFacing();
+    }
+
+    private void alignToFacing() {
+        Direction facing = this.getBlockState().getValue(CutBlock.FACING);
+        int turns = Math.floorMod(facing.get2DDataValue() - this.partsFacing.get2DDataValue(), 4);
+        if (turns != 0) {
+            Rotation rot = Rotation.values()[turns];
+            this.parts = this.parts.stream().map(p -> p.rotate(rot)).toList();
+            this.partsFacing = facing;
+            this.shape = null;
         }
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        this.material = input.read("Material", BlockState.CODEC).orElse(Blocks.OAK_PLANKS.defaultBlockState());
-        this.xMin = Math.max(0, Math.min(14, input.getIntOr("xMin", 0)));
-        this.yMin = Math.max(0, Math.min(14, input.getIntOr("yMin", 0)));
-        this.zMin = Math.max(0, Math.min(14, input.getIntOr("zMin", 0)));
-        this.xMax = Math.max(this.xMin + 2, Math.min(16, input.getIntOr("xMax", 16)));
-        this.yMax = Math.max(this.yMin + 2, Math.min(16, input.getIntOr("yMax", 16)));
-        this.zMax = Math.max(this.zMin + 2, Math.min(16, input.getIntOr("zMax", 16)));
+        this.parts = input.read("Parts", CutPart.CODEC.listOf()).orElse(List.of());
+        this.partsFacing = input.read("Facing", Direction.CODEC).orElse(this.getBlockState().getValue(CutBlock.FACING));
+        this.shape = null;
+        this.alignToFacing();
     }
 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
-        output.store("Material", BlockState.CODEC, this.material);
-        output.putInt("xMin", this.xMin);
-        output.putInt("yMin", this.yMin);
-        output.putInt("zMin", this.zMin);
-        output.putInt("xMax", this.xMax);
-        output.putInt("yMax", this.yMax);
-        output.putInt("zMax", this.zMax);
+        output.store("Parts", CutPart.CODEC.listOf(), this.parts);
+        output.store("Facing", Direction.CODEC, this.partsFacing);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        this.parts = components.getOrDefault(BambooDataComponents.CUT_PARTS.get(), List.of());
+        this.shape = null;
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(BambooDataComponents.CUT_PARTS.get(), this.parts);
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
-        return saveWithoutMetadata(registries);
+        return this.saveCustomOnly(registries);
     }
 
     @Override

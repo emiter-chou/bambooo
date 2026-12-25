@@ -1,15 +1,8 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_transmute",
   "category": "misc",
-  "pattern": [
-    " C ",
-    "CGC",
-    " C "
-  ],
-  "key": {
-    "C": "bamboomod:capsule_ball",
-    "G": "minecraft:gold_ingot"
-  },
+  "input": "bamboomod:capsule_ball",
+  "material": "minecraft:slime_ball",
   "result": {
     "id": "bamboomod:capsule_ball_r"
   }

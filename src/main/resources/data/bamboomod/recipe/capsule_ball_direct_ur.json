@@ -2,7 +2,13 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "bamboomod:gacha_capsule",
+    {
+      "neoforge:ingredient_type": "neoforge:components",
+      "items": "bamboomod:gacha_capsule",
+      "components": {
+        "bamboomod:gacha_capsule_type": "rainbow"
+      }
+    },
     "minecraft:slime_ball"
   ],
   "result": {

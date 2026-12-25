@@ -1,0 +1,14 @@
+{
+  "type": "bamboomod:millstone",
+  "ingredient": "minecraft:bone",
+  "count": 1,
+  "result": {
+    "id": "minecraft:bone_meal",
+    "count": 3
+  },
+  "bonus": {
+    "id": "minecraft:bone_meal",
+    "count": 2
+  },
+  "bonus_chance": 0.5
+}

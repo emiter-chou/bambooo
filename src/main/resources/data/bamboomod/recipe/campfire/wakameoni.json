@@ -1,0 +1,14 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:rawrice",
+    "bamboomod:seaweed",
+    "bamboomod:seaweed"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_wakameoni"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

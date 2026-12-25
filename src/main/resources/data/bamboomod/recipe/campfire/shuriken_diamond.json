@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    " S ",
+    "S S",
+    " S "
+  ],
+  "key": {
+    "S": "#c:gems/diamond"
+  },
+  "result": {
+    "id": "bamboomod:shuriken_diamond",
+    "count": 32
+  },
+  "experience": 1.0,
+  "cookingtime": 300,
+  "fuel_cost": 300
+}

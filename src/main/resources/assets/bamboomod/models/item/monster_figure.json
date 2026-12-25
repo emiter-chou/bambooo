@@ -1,3 +1,6 @@
 {
-  "parent": "bamboomod:item/gacha_capsule"
+  "gui_light": "front",
+  "textures": {
+    "particle": "minecraft:item/egg"
+  }
 }

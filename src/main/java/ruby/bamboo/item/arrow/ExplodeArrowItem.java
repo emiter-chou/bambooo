@@ -1,21 +1,31 @@
 package ruby.bamboo.item.arrow;
 
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import org.jspecify.annotations.Nullable;
 import ruby.bamboo.entity.arrow.ExplodeArrowEntity;
 
-public class ExplodeArrowItem extends ArrowItem {
+/**
+ * 爆発矢 (旧 ExplodeArrow)。
+ * <p>
+ * ダメージ 0.5。命中したモブに時限爆発 (TimerBomb) を取り付ける。
+ */
+public class ExplodeArrowItem extends ArrowBase {
+
+    /** 基礎ダメージ (旧 setDamage(0.5)) */
+    public static final double BASE_DAMAGE = 0.5D;
+
     public ExplodeArrowItem(Item.Properties properties) {
         super(properties);
     }
 
     @Override
-    public AbstractArrow createArrow(Level level, ItemStack ammo, LivingEntity shooter, @Nullable ItemStack weapon) {
-        return new ExplodeArrowEntity(level, shooter, ammo.copyWithCount(1), weapon);
+    protected AbstractArrow createArrow(Level level, LivingEntity shooter, float velocity, @Nullable ItemStack weapon) {
+        AbstractArrow arrow = new ExplodeArrowEntity(level, shooter, weapon);
+        arrow.setBaseDamage(BASE_DAMAGE);
+        return arrow;
     }
 }

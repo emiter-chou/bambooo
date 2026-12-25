@@ -1,0 +1,19 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "YYY",
+    "X#X",
+    "XXX"
+  ],
+  "key": {
+    "Y": "minecraft:stick",
+    "X": "minecraft:paper",
+    "#": "minecraft:black_dye"
+  },
+  "result": {
+    "id": "bamboomod:kakeziku"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

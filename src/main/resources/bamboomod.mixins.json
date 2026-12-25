@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "ruby.bamboo.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "OverworldBiomeBuilderMixin",
+    "VillagerMaidMixin",
+    "EnchantmentNameMixin",
+    "EnchantmentBookMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "client.ClientLevelLightMixin",
+    "client.ColoredLightRendererMixin",
+    "client.ItemStackEatMixin",
+    "client.ModelPartAccessor",
+    "client.FigurePoseMixin",
+    "client.FigurePoseLayerMixin"
+  ]
+}

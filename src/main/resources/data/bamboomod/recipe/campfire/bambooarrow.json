@@ -1,0 +1,17 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "B",
+    "B"
+  ],
+  "key": {
+    "B": "#c:bamboo"
+  },
+  "result": {
+    "id": "bamboomod:bambooarrow",
+    "count": 8
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

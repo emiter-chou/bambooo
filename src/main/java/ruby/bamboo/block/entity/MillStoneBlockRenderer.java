@@ -25,9 +25,8 @@ import ruby.bamboo.BambooMod;
 public class MillStoneBlockRenderer implements BlockEntityRenderer<MillStoneBlockEntity, MillStoneBlockRenderer.MillStoneRenderState> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(BambooMod.MOD_ID, "textures/entity/millstone.png");
 
-    private static final ModelPart BASE = bake(CubeListBuilder.create().texOffs(0, 0).addBox(-7.0F, 0.0F, -7.0F, 14.0F, 8.0F, 14.0F));
-    private static final ModelPart TOP = bake(CubeListBuilder.create().texOffs(0, 22).addBox(-6.0F, 8.0F, -6.0F, 12.0F, 6.0F, 12.0F));
-    private static final ModelPart HANDLE = bake(CubeListBuilder.create().texOffs(48, 22).addBox(5.0F, 10.0F, -1.0F, 3.0F, 2.0F, 2.0F));
+    private static final ModelPart BASE = bake(CubeListBuilder.create().texOffs(0, 0).mirror().addBox(-8.0F, -8.0F, -8.0F, 16.0F, 8.0F, 16.0F));
+    private static final ModelPart TOP = bake(CubeListBuilder.create().texOffs(0, 25).mirror().addBox(-8.0F, 0.0F, -8.0F, 16.0F, 8.0F, 16.0F));
 
     public static class MillStoneRenderState extends BlockEntityRenderState {
         public float roll;
@@ -56,16 +55,15 @@ public class MillStoneBlockRenderer implements BlockEntityRenderer<MillStoneBloc
 
     @Override
     public void submit(MillStoneRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        RenderType rt = RenderTypes.entityCutout(TEXTURE);
+        RenderType rt = RenderTypes.entitySolid(TEXTURE);
         int light = state.lightCoords;
         int overlay = OverlayTexture.NO_OVERLAY;
 
         poseStack.pushPose();
-        poseStack.translate(0.5D, 0.0D, 0.5D);
+        poseStack.translate(0.5D, 0.5D, 0.5D);
         collector.submitModelPart(BASE, poseStack, rt, light, overlay, null);
         poseStack.rotateDegrees(Axis.YP, state.roll);
         collector.submitModelPart(TOP, poseStack, rt, light, overlay, null);
-        collector.submitModelPart(HANDLE, poseStack, rt, light, overlay, null);
         poseStack.popPose();
     }
 }

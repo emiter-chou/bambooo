@@ -1,0 +1,14 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "minecraft:egg",
+    "minecraft:chicken",
+    "bamboomod:rawrice"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_oyako"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

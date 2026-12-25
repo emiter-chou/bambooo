@@ -1,0 +1,13 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "minecraft:beef",
+    "bamboomod:rawrice"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_gyumesi"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

@@ -1,0 +1,13 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:rawrice",
+    "bamboomod:bean"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_sekihan"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

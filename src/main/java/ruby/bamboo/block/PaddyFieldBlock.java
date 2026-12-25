@@ -23,10 +23,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.jspecify.annotations.Nullable;
 import ruby.bamboo.core.init.BambooBlocks;
 
 public class PaddyFieldBlock extends FarmlandBlock implements SimpleWaterloggedBlock {
@@ -71,6 +69,14 @@ public class PaddyFieldBlock extends FarmlandBlock implements SimpleWaterloggedB
             BlockPos pos, Direction facing, BlockPos facingPos, BlockState facingState, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
             ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
+        // 相鄰的水田水位連動：一格進水或被舀乾，整片跟著變
+        if (facing.getAxis().isHorizontal() && facingState.getBlock() == this
+                && facingState.getValue(WATERLOGGED) != state.getValue(WATERLOGGED)) {
+            state = state.setValue(WATERLOGGED, facingState.getValue(WATERLOGGED));
+            if (state.getValue(WATERLOGGED)) {
+                state = state.setValue(MOISTURE, 7);
+            }
         }
         return super.updateShape(state, level, ticks, pos, facing, facingPos, facingState, random);
     }
@@ -181,21 +187,6 @@ public class PaddyFieldBlock extends FarmlandBlock implements SimpleWaterloggedB
     public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
         if (!state.getValue(WATERLOGGED)) {
             super.fallOn(level, state, pos, entity, fallDistance);
-        }
-    }
-
-    @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
-            @Nullable Orientation orientation, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
-        if (!level.isClientSide() && !state.getValue(WATERLOGGED)) {
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                BlockState neighbor = level.getBlockState(pos.relative(d));
-                if (neighbor.getBlock() == this && neighbor.getValue(WATERLOGGED)) {
-                    level.setBlock(pos, state.setValue(WATERLOGGED, true).setValue(MOISTURE, 7), 3);
-                    break;
-                }
-            }
         }
     }
 

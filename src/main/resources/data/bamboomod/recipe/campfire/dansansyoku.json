@@ -1,0 +1,16 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:bamboofood_mochi",
+    "bamboomod:bamboo",
+    "minecraft:sugar",
+    "bamboomod:sakura_leave",
+    "minecraft:short_grass"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_dansansyoku"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

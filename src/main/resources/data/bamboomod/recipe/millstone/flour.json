@@ -1,0 +1,8 @@
+{
+  "type": "bamboomod:millstone",
+  "ingredient": "minecraft:wheat",
+  "count": 2,
+  "result": {
+    "id": "bamboomod:flour"
+  }
+}

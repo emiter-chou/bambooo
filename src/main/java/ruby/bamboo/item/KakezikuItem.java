@@ -1,5 +1,6 @@
 package ruby.bamboo.item;
 
+import net.minecraft.stats.Stats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -7,9 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import ruby.bamboo.core.init.BambooEntities;
 import ruby.bamboo.entity.KakezikuEntity;
-import ruby.bamboo.entity.KakezikuMotive;
 
 public class KakezikuItem extends Item {
     public KakezikuItem(Item.Properties properties) {
@@ -29,13 +28,15 @@ public class KakezikuItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide()) {
-            KakezikuMotive[] motives = KakezikuMotive.values();
-            KakezikuMotive picked = motives[level.getRandom().nextInt(motives.length)];
-            KakezikuEntity entity = new KakezikuEntity(BambooEntities.KAKEZIKU.get(), level, pos, face, picked);
+            KakezikuEntity entity = KakezikuEntity.create(level, context.getClickedPos(), face).orElse(null);
+            if (entity == null) {
+                return InteractionResult.CONSUME;
+            }
             entity.playPlacementSound();
             level.addFreshEntity(entity);
-            if (player == null || !player.getAbilities().instabuild) {
-                context.getItemInHand().shrink(1);
+            context.getItemInHand().consume(1, player);
+            if (player != null) {
+                player.awardStat(Stats.ITEM_USED.get(this));
             }
         }
         return InteractionResult.SUCCESS;

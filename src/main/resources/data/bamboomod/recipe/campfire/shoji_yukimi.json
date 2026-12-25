@@ -1,0 +1,20 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "XYX",
+    "X X",
+    "XZX"
+  ],
+  "key": {
+    "X": "minecraft:stick",
+    "Y": "minecraft:paper",
+    "Z": "minecraft:glass_pane"
+  },
+  "result": {
+    "id": "bamboomod:shoji_yukimi",
+    "count": 2
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

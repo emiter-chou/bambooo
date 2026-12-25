@@ -1,41 +1,65 @@
 package ruby.bamboo.entity;
 
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.server.level.ServerLevel;
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import ruby.bamboo.core.init.BambooEntities;
 import ruby.bamboo.core.init.BambooItems;
 
+/**
+ * 座布団 (旧 EntityZabuton + EntityThrowZabuton の1.20.1移植・統合)。
+ * <p>
+ * 旧仕様: 16色 Entity (1.0 x 2/16)、右クリックで座る (mount)、
+ * スニーク右クリックで投擲 (EntityThrowZabuton)、命中した生物を座布団に乗せる。
+ * 降車時の地面埋まり対策 (旧81837c6: setDead時に pasajeros を先に降ろす) を踏襲。
+ * <p>
+ * 1.20.1では単一Entityに統合。投擲物は初速付きでスポーンし、
+ * 移動中に接触した生物を乗せる。設置物は永続 (Chair と違い乗客消失で消えない)。
+ */
 public class ZabutonEntity extends Entity {
-    private static final EntityDataAccessor<Integer> DATA_COLOR = SynchedEntityData.defineId(
-            ZabutonEntity.class, EntityDataSerializers.INT);
+
+    private static final EntityDataAccessor<Integer> DATA_COLOR = SynchedEntityData.defineId(ZabutonEntity.class,
+            EntityDataSerializers.INT);
+    /** 投擲中の回転速度 (度/tick。旧 rollMotionY = rand20-60)。設置時は 0 */
+    private static final EntityDataAccessor<Float> DATA_SPIN = SynchedEntityData.defineId(ZabutonEntity.class,
+            EntityDataSerializers.FLOAT);
+
+    /** 投げた本人 (投擲直後の自爆乗り防止用)。設置時は null */
+    @Nullable
+    private LivingEntity thrower;
+    /** 投擲後の経過tick (旧 ticksInAir。投擲者への衝突猶予5tick用) */
+    private int ticksInAir;
 
     public ZabutonEntity(EntityType<? extends ZabutonEntity> type, Level level) {
         super(type, level);
     }
 
-    public ZabutonEntity(Level level, double x, double y, double z, ZabutonColor color) {
-        this(BambooEntities.ZABUTON.get(), level);
-        this.setPos(x, y, z);
-        this.setColor(color);
-    }
-
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_COLOR, ZabutonColor.WHITE.ordinal());
+        builder.define(DATA_SPIN, 0.0F);
     }
 
     public ZabutonColor getColor() {
@@ -46,46 +70,127 @@ public class ZabutonEntity extends Entity {
         this.entityData.set(DATA_COLOR, color.ordinal());
     }
 
-    @Override
-    public boolean isPickable() {
-        return true;
+    public void setThrower(LivingEntity thrower) {
+        this.thrower = thrower;
+        this.ticksInAir = 0;
+        // 旧 EntityThrowZabuton.entityInit: rollMotionY = rand(40)+20。空中で回転する
+        this.entityData.set(DATA_SPIN, (float) this.level().getRandom().nextInt(40) + 20.0F);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (!this.onGround()) {
-            this.setDeltaMovement(this.getDeltaMovement().add(0.0D, -0.04D, 0.0D));
-        } else {
-            this.setDeltaMovement(this.getDeltaMovement().multiply(0.6D, 0.0D, 0.6D));
+        if (!this.level().isClientSide()) {
+            if (this.getY() < this.level().getMinY() - 64) {
+                this.discard();
+                return;
+            }
         }
+        // 投擲中の回転はクライアント側の描画用にのみ適用する
+        // (旧 EntityThrowZabuton.onUpdate: rotationYaw += rollMotionY)。
+        // サーバ側で回すと追跡パケットの補間と干渉してカクつくため、
+        // サーバは設置時の向きを維持する。着地・搭乗で停止する
+        if (this.level().isClientSide()) {
+            float spin = this.entityData.get(DATA_SPIN);
+            if (spin != 0.0F && !this.onGround() && this.getPassengers().isEmpty()) {
+                this.yRotO = this.getYRot();
+                this.setYRot(this.getYRot() + spin);
+            }
+        }
+        // 搭乗中は静止 (旧は重力継続だったが座布団が沈むため静止させる)
+        if (!this.getPassengers().isEmpty()) {
+            this.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        // 旧 EntityZabuton.onUpdate の物理を踏襲 (移動→減衰の順)。
+        // 0付近で丸めても重力は毎tick掛け直す (丸め後に重力を抜くと頂点で永久浮遊する)
         this.move(MoverType.SELF, this.getDeltaMovement());
+        Vec3 motion = this.getDeltaMovement();
+        double motionY = motion.y;
+        if (Math.abs(motionY) < 0.005D) {
+            motionY = 0.0D;
+        }
+        motionY = (motionY - 0.08D) * 0.9800000190734863D;
+        this.setDeltaMovement(motion.x * 0.91D, motionY, motion.z * 0.91D);
+
+        if (!this.level().isClientSide()) {
+            this.ticksInAir++;
+            // 投擲物の衝突マウント (旧 EntityThrowZabuton.onImpact 相当)
+            if (this.getDeltaMovement().lengthSqr() > 0.04D) {
+                AABB scan = this.getBoundingBox().inflate(0.5D);
+                List<LivingEntity> hit = this.level().getEntitiesOfClass(LivingEntity.class, scan,
+                        target -> !target.isPassenger() && (target != this.thrower || this.ticksInAir >= 5));
+                if (!hit.isEmpty()) {
+                    hit.get(0).startRiding(this);
+                    this.setDeltaMovement(Vec3.ZERO);
+                }
+            }
+        }
     }
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-        if (!this.level().isClientSide() && !player.isPassenger()) {
+        // 旧 interactFirst: スニーク無しで座る
+        if (!this.level().isClientSide() && this.getPassengers().isEmpty() && !player.isSecondaryUseActive()) {
             player.startRiding(this);
         }
         return InteractionResult.SUCCESS;
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        if (!this.isRemoved()) {
-            this.spawnAtLocation(level, new ItemStack(BambooItems.ZABUTONS.get(getColor().ordinal()).get()));
-            this.discard();
-        }
+    protected boolean canAddPassenger(Entity passenger) {
+        // プレイヤー・モブ問わず1名のみ (旧 mountEntity 相当)
+        return this.getPassengers().isEmpty() && passenger instanceof LivingEntity;
+    }
+
+    @Override
+    public boolean shouldRiderSit() {
         return true;
     }
 
+    /**
+     * 騎乗オフセット。旧は Entity 高さ由来で約+0.09だったため +0.1。
+     */
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        this.setColor(ZabutonColor.byOrdinal(input.getIntOr("color", ZabutonColor.WHITE.ordinal())));
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+        return new Vec3(0.0D, 0.35D, 0.0D);
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        output.putInt("color", this.getColor().ordinal());
+    public boolean isPickable() {
+        return !this.isRemoved();
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
+        // 旧 attackEntityFrom: プレイヤー攻撃でのみ破壊・ドロップ。それ以外は無効
+        if (this.isRemoved() || this.level().isClientSide()) {
+            return false;
+        }
+        if (source.getEntity() instanceof Player player) {
+            // 旧81837c6: 破棄前に乗客を降ろす (降車時の地面埋まり対策)
+            this.ejectPassengers();
+            this.discard();
+            if (!player.getAbilities().instabuild) {
+                this.spawnAtLocation((ServerLevel) this.level(), new ItemStack(BambooItems.ZABUTONS.get(this.getColor().ordinal()).get()));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public ItemStack getPickResult() {
+        return new ItemStack(BambooItems.ZABUTONS.get(this.getColor().ordinal()).get());
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput tag) {
+        tag.putInt("Color", this.getColor().ordinal());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput tag) {
+        this.setColor(ZabutonColor.byOrdinal(tag.getIntOr("Color", 0)));
     }
 }

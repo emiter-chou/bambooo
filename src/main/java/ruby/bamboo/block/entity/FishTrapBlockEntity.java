@@ -1,5 +1,11 @@
 package ruby.bamboo.block.entity;
 
+import java.util.List;
+import net.minecraft.world.item.Item;
+import net.minecraft.util.RandomSource;
+import net.minecraft.core.registries.BuiltInRegistries;
+import ruby.bamboo.util.Regs;
+import ruby.bamboo.core.fishing.FishingEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -15,7 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -86,9 +91,30 @@ public class FishTrapBlockEntity extends BlockEntity implements WorldlyContainer
         if (slot < 0) {
             return;
         }
-        ItemStack caught = FishingManager.rollCatch(level.getRandom(), 2);
+        ItemStack caught = rollFish(level.getRandom());
+        if (caught.isEmpty()) {
+            return;
+        }
         items.set(slot, caught);
         level.playSound(null, worldPosition, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.BLOCKS, 0.5F, 1.2F);
+    }
+
+    /** 只抽魚類，不含垃圾與寶物，也沒有品質。 */
+    private static ItemStack rollFish(RandomSource random) {
+        List<FishingEntry> fishes = FishingManager.getEntries().stream().filter(FishingEntry::isFish).toList();
+        int total = fishes.stream().mapToInt(e -> Math.max(1, e.weight)).sum();
+        if (total == 0) {
+            return ItemStack.EMPTY;
+        }
+        int roll = random.nextInt(total);
+        for (FishingEntry e : fishes) {
+            roll -= Math.max(1, e.weight);
+            if (roll < 0) {
+                Item item = Regs.get(BuiltInRegistries.ITEM, e.itemId);
+                return item == null ? ItemStack.EMPTY : new ItemStack(item);
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     @Override
@@ -98,7 +124,7 @@ public class FishTrapBlockEntity extends BlockEntity implements WorldlyContainer
 
     @Override
     public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction) {
-        return index == SLOT_BAIT;
+        return index == SLOT_BAIT && stack.is(BambooItems.FISHING_BAIT.get());
     }
 
     @Override

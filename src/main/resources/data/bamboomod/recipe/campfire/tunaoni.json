@@ -1,0 +1,15 @@
+{
+  "type": "bamboomod:campfire",
+  "ingredients": [
+    "bamboomod:rawrice",
+    "bamboomod:seaweed",
+    "minecraft:cod",
+    "minecraft:egg"
+  ],
+  "result": {
+    "id": "bamboomod:bamboofood_tunaoni"
+  },
+  "experience": 0.35,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

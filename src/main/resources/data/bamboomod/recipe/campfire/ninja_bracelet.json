@@ -1,0 +1,18 @@
+{
+  "type": "bamboomod:campfire",
+  "pattern": [
+    "XXY",
+    "X Y",
+    "YYY"
+  ],
+  "key": {
+    "X": "minecraft:iron_ingot",
+    "Y": "#c:leathers"
+  },
+  "result": {
+    "id": "bamboomod:ninja_bracelet"
+  },
+  "experience": 0.5,
+  "cookingtime": 200,
+  "fuel_cost": 200
+}

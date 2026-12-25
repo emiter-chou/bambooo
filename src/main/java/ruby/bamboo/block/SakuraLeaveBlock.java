@@ -1,8 +1,15 @@
 package ruby.bamboo.block;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.level.LevelReader;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -10,14 +17,42 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import ruby.bamboo.core.init.BambooParticles;
 
-public class SakuraLeaveBlock extends LeavesBlock {
+/**
+ * 桜の葉。旧 SakuraLeave (1.10.2) の移植。
+ * <p>
+ * 旧版は常時光レベル12相当の発光 + 非透明扱いだったため、1.20.1では
+ * lightLevel(9) を与える。旧 randomTick での苗木自動生成は無限増殖を招くためオミット
+ * （苗木は破壊時の loot_table でのみ入手）。
+ * <p>
+ * 葉色は COLOR プロパティ8色 (旧 EnumLeave)。染料で苗木から色付きの木が生える。
+ * テクスチャは旧来の無彩色ベース (block/sakura) に BlockColor で色乗算する。
+ * 花びら処理は {@link PetalEmitter} に委譲。
+ */
+public class SakuraLeaveBlock extends LeavesBlock implements PetalEmitter {
+
     public static final EnumProperty<SakuraLeaveColor> COLOR = EnumProperty.create("color", SakuraLeaveColor.class);
 
-    public SakuraLeaveBlock(BlockBehaviour.Properties properties) {
-        super(Optional.empty(), properties);
+    /** 既定白。既存ワールド互換のため既定値 */
+    public static final int PETAL_COLOR = SakuraLeaveColor.WHITE.color;
+
+    public SakuraLeaveBlock(BlockBehaviour.Properties props) {
+        super(Optional.empty(), props);
         this.registerDefaultState(this.defaultBlockState().setValue(COLOR, SakuraLeaveColor.WHITE));
+    }
+
+    /**
+     * 距離連動の動的カリング (負荷軽減と密度調整を兼ねる)。
+     * 原木隣接は現状通り。同種隣接かつ自距離が奇数 (1/3/5/7) の面だけ省略する。
+     * 空気との隣接や奇数側の面が残るため穴は開かない。
+     */
+    @Override
+    protected boolean skipRendering(BlockState state, BlockState adjacentState,
+            net.minecraft.core.Direction dir) {
+        if (adjacentState.is(this)) {
+            return (state.getValue(DISTANCE) & 1) == 1;
+        }
+        return super.skipRendering(state, adjacentState, dir);
     }
 
     @Override
@@ -27,8 +62,35 @@ public class SakuraLeaveBlock extends LeavesBlock {
     }
 
     @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource rand) {
+    public int petalColor(BlockState state) {
+        return state.getValue(COLOR).color;
+    }
+
+    /**
+     * 中クリックピック対応。色を BlockStateTag に載せて持ち帰る
+     * (配置時はバニラ BlockItem が自動復元、色表示はアイテム色登録側で解決)。
+     */
+    @Override
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        ItemStack stack = new ItemStack(this);
+        stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(COLOR, state));
+        return stack;
+    }
+
+    @Override
+    public SimpleParticleType petalType(BlockState state) {
+        return PetalEmitter.typeOf(1);
+    }
+
+    /**
+     * 花びらパーティクル (旧 SakuraLeave#randomDisplayTick 相当)。
+     * 通常 1/100、突風時は PetalWind で密になる + たまに1粒おかわり。
+     * 直下が空気のときのみ発生。色・種別は COLOR プロパティ由来。
+     */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos,
+            RandomSource rand) {
         super.animateTick(state, level, pos, rand);
-        PetalEmitter.emitPetals(level, pos, rand, BambooParticles.PETAL_1.get(), state.getValue(COLOR).color, 100);
+        emitPetals(state, level, pos, rand);
     }
 }

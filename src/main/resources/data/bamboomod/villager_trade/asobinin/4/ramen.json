@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "bamboomod:bamboo_extract",
+    "count": 4
+  },
+  "gives": {
+    "id": "bamboomod:bamboofood_ramen",
+    "count": 1
+  },
+  "max_uses": 12,
+  "xp": 25,
+  "reputation_discount": 0.05
+}
