@@ -66,7 +66,7 @@ public class FishTrapBlockEntity extends BlockEntity implements WorldlyContainer
     private boolean canWork(BlockState state) {
         return state.hasProperty(FishTrapBlock.WATERLOGGED)
                 && state.getValue(FishTrapBlock.WATERLOGGED)
-                && !items.get(SLOT_BAIT).isEmpty()
+                && items.get(SLOT_BAIT).is(BambooItems.FISHING_BAIT.get())
                 && firstEmptyOutput() >= 0;
     }
 

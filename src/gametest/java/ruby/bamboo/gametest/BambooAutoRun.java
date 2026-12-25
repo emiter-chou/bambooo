@@ -6,6 +6,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.fml.ModList;
+import ruby.bamboo.block.SpringBlock;
+import ruby.bamboo.block.SpringColor;
 import ruby.bamboo.block.entity.CampfireBlockEntity;
 import net.minecraft.world.item.component.CustomData;
 import ruby.bamboo.client.gui.FigurePoseScreen;
@@ -103,7 +105,15 @@ public final class BambooAutoRun {
     private void plan(Minecraft mc) {
         Path dir = mc.gameDirectory.toPath().resolve("screenshots/bamboomodtest");
         dir.toFile().mkdirs();
-        if (guiOnly()) {
+        if (mode().equals("fix")) {
+            planFixes(mc);
+            return;
+        }
+        if (mode().equals("cards")) {
+            planCards(mc);
+            return;
+        }
+        if (mode().equals("gui")) {
             planBooks(mc);
             return;
         }
@@ -240,12 +250,148 @@ public final class BambooAutoRun {
     }
 
     /** 旗標檔內容為 gui 時，只檢查書本畫面（約 40 秒）。 */
-    private static boolean guiOnly() {
+    private static String mode() {
         try {
-            return Files.readString(FMLPaths.CONFIGDIR.get().resolve("bamboomodtest-autorun")).trim().equals("gui");
+            return Files.readString(FMLPaths.CONFIGDIR.get().resolve("bamboomodtest-autorun")).trim();
         } catch (java.io.IOException e) {
-            return false;
+            return "";
         }
+    }
+
+    /** 旗標檔內容為 cards：全部牌面、四種牌局、狀態書與駱馬箱子。 */
+    private void planCards(Minecraft mc) {
+        screen(mc, "cards_all", () -> mc.gui.setScreen(new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.empty()) {
+            @Override
+            public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+                var ranks = ruby.bamboo.client.gui.trump.TrumpRank.values();
+                var suits = ruby.bamboo.client.gui.trump.TrumpSuit.values();
+                int cw = Math.min(this.width / 14, (int) (this.height / 4 / 1.45F));
+                int ch = ruby.bamboo.client.gui.trump.TrumpCardRenderer.heightFor(cw) + 2;
+                for (int s = 0; s < 4; s++) {
+                    for (int i = 0; i < 13; i++) {
+                        ruby.bamboo.client.gui.trump.TrumpCardRenderer.renderCard(g, this.font, i * (cw + 1), s * ch, cw, ranks[i], suits[s], false);
+                    }
+                }
+                ruby.bamboo.client.gui.trump.TrumpCardRenderer.renderCard(g, this.font, 13 * (cw + 1), 0, cw, ruby.bamboo.client.gui.trump.TrumpRank.JOKER, suits[0], false);
+                ruby.bamboo.client.gui.trump.TrumpCardRenderer.renderCard(g, this.font, 13 * (cw + 1), ch, cw, ranks[0], suits[0], true);
+            }
+        }));
+        step(40, BambooClientScreens::openSolitaire);
+        shot(mc, "gui_solitaire_menu");
+        step(40, () -> press(mc, 0));
+        shot(mc, "gui_solitaire");
+        step(40, BambooClientScreens::openFreeCell);
+        shot(mc, "gui_freecell");
+        step(5, BambooClientScreens::openBlackjack);
+        step(60, () -> press(mc, 0));
+        shot(mc, "gui_blackjack");
+        step(5, () -> mc.gui.setScreen(null));
+        step(20, () -> onServer(mc, p -> DaifugoManager.joinOrCreate(p.level().getServer(), p)));
+        step(80, () -> onServer(mc, p -> DaifugoManager.start(p.level().getServer(), p)));
+        shot(mc, "gui_daifugo");
+        step(20, () -> onServer(mc, p -> DaifugoManager.leave(p.level().getServer(), p)));
+        screen(mc, "gui_status_book", BambooClientScreens::openSkillStatus);
+        step(20, () -> onServer(mc, p -> {
+            command(p, "summon bamboomod:llama_companion ~ ~ ~");
+            p.level().getEntitiesOfClass(ruby.bamboo.entity.companion.LlamaCompanionEntity.class, p.getBoundingBox().inflate(8)).forEach(l -> {
+                l.tameForPlayer(p);
+                l.openCustomInventoryScreen(p);
+            });
+        }));
+        shot(mc, "gui_llama");
+        step(5, () -> mc.gui.setScreen(null));
+        expected = 0;
+    }
+
+    private static void press(Minecraft mc, int index) {
+        mc.gui.screen().children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast).filter(net.minecraft.client.gui.components.Button::isActive).skip(index)
+                .findFirst().ifPresent(b -> b.onPress(new net.minecraft.client.input.KeyEvent(32, 0, 0, false)));
+    }
+
+    private double markY;
+
+    /** 旗標檔內容為 fix：爬牆、滑翔、變身手臂、光影下的溫泉。 */
+    private void planFixes(Minecraft mc) {
+        step(60, () -> onServer(mc, p -> {
+            p.setGameMode(GameType.SURVIVAL);
+            command(p, "time set noon");
+            command(p, "weather clear");
+            command(p, "difficulty peaceful");
+            ServerLevel level = p.level();
+            origin = p.blockPosition().offset(60, 0, 60).atY(200);
+            for (BlockPos b : BlockPos.betweenClosed(origin.offset(-10, -1, -10), origin.offset(20, -1, 14))) {
+                level.setBlock(b, net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+            }
+            for (BlockPos b : BlockPos.betweenClosed(origin.offset(-2, 0, -4), origin.offset(2, 14, -4))) {
+                level.setBlock(b, net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+            }
+            // 三池溫泉（原色、紅、藍）與一池普通的水
+            SpringColor[] colors = {SpringColor.DEFAULT, SpringColor.RED, SpringColor.BLUE, null};
+            for (int i = 0; i < 4; i++) {
+                BlockPos c = origin.offset(4 + i * 4, -1, 4);
+                for (BlockPos b : BlockPos.betweenClosed(c.offset(-2, -1, -2), c.offset(2, 0, 2))) {
+                    boolean inside = b.getY() == c.getY() && Math.abs(b.getX() - c.getX()) < 2 && Math.abs(b.getZ() - c.getZ()) < 2;
+                    level.setBlock(b, inside ? colors[i] == null ? net.minecraft.world.level.block.Blocks.WATER.defaultBlockState()
+                            : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
+                            : net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+                }
+                if (colors[i] != null) {
+                    level.setBlock(c.below(), BambooBlocks.SPRING_BLOCK.get().defaultBlockState()
+                            .setValue(SpringBlock.COLOR, colors[i]).setValue(SpringBlock.ACTIVE, true), 3);
+                }
+            }
+        }));
+        move(mc, "", 0.5, 0, -2.2, 180, 0);
+        move(mc, "minecraft:spider", 0.5, 0, -2.2, 180, 0);
+        step(30, () -> mc.options.keyUp.setDown(true));
+        step(5, () -> {
+            BambooMod.LOGGER.info("[autorun] 蜘蛛爬牆 30 刻：上升 {} 格", mc.player.getY() - origin.getY());
+            mc.options.keyUp.setDown(false);
+        });
+        for (boolean glide : new boolean[] {false, true}) {
+            move(mc, "minecraft:bat", 0.5, 0, 0.5, 180, 0);
+            step(10, () -> onServer(mc, p -> p.connection.teleport(origin.getX() + 0.5, origin.getY() + 40, origin.getZ() + 0.5, 180, 0)));
+            step(2, () -> mc.options.keyJump.setDown(glide));
+            step(2, () -> mc.options.keyJump.setDown(false));
+            step(10, () -> markY = mc.player.getY());
+            shot(mc, "glide_" + glide);
+            step(60, () -> BambooMod.LOGGER.info("[autorun] 蝙蝠（按空白鍵={}）10 刻下降 {} 格", glide, markY - mc.player.getY()));
+        }
+        // 白天亡靈會著火、終界使者會瞬移
+        step(40, () -> onServer(mc, p -> {
+            p.getInventory().clearContent();
+            command(p, "time set midnight");
+        }));
+        for (String id : List.of("", "zombie", "skeleton", "piglin", "enderman", "iron_golem", "evoker", "witch", "fox")) {
+            move(mc, id.isEmpty() ? "" : "minecraft:" + id, 0.5, 0, 0.5, 90, 0);
+            shot(mc, "arm_" + (id.isEmpty() ? "player" : id));
+        }
+        step(100, () -> onServer(mc, p -> {
+            TransformHelper.clearTransform(p);
+            command(p, "time set noon");
+            p.setGameMode(GameType.CREATIVE);
+        }));
+        for (var material : ruby.bamboo.core.config.SpringClientConfig.ShaderMaterial.values()) {
+            step(100, () -> {
+                ruby.bamboo.core.config.SpringClientConfig.SHADER_MATERIAL.set(material);
+                ruby.bamboo.core.config.SpringClientConfig.CLIENT_SPEC.save();
+            });
+            step(60, () -> onServer(mc, p -> {
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                p.connection.teleport(origin.getX() + 10.5, origin.getY() + 3, origin.getZ() + 9, 180, 45);
+            }));
+            shot(mc, "spring_" + material.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        expected = 0;
+    }
+
+    private void move(Minecraft mc, String transform, double x, double y, double z, float yaw, float pitch) {
+        step(40, () -> onServer(mc, p -> {
+            TransformHelper.setTransform(p, transform);
+            p.connection.teleport(origin.getX() + x, origin.getY() + y, origin.getZ() + z, yaw, pitch);
+        }));
     }
 
     private void planBooks(Minecraft mc) {

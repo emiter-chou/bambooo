@@ -1,12 +1,14 @@
 package ruby.bamboo.client;
 
 import ruby.bamboo.transform.TransformHelper;
+import ruby.bamboo.transform.TransformTickHandler;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -50,6 +52,7 @@ public class TransformGlideClientHandler {
         if (player.isSpectator() || player.isCreative() && player.getAbilities().flying) {
             return;
         }
+        TransformTickHandler.climb(player, TransformHelper.getId(player));
         var input = localPlayer.input;
         boolean isJumping = input != null && input.keyPresses.jump();
 
@@ -80,6 +83,8 @@ public class TransformGlideClientHandler {
         if (isJumping && !wasJumping && airTicks >= 3) {
             MIRROR.put(player.getUUID(), !isGlideOn(player.getUUID()));
             ClientPacketDistributor.sendToServer(new TransformGlidePacket());
+            player.sendOverlayMessage(Component.translatable(isGlideOn(player.getUUID())
+                    ? "message.bamboomod.glide_on" : "message.bamboomod.glide_off"));
         }
         // クライアント予測: サーバと同じ減速を即時適用
         if (isGlideOn(player.getUUID())) {

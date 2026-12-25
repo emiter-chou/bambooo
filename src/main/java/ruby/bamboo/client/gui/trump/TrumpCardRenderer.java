@@ -102,7 +102,7 @@ public final class TrumpCardRenderer {
         gfx.pose().translate((float) (x), (float) (y));
         gfx.pose().scale((float) (s), (float) (s));
         Identifier base = faceDown ? BACK : courtTexture(rank);
-        gfx.blit(GuiPipeline.DEFAULT, base, 0, 0, 0, 0, BASE_W, BASE_H, BASE_W, BASE_H);
+        gfx.blit(GuiPipeline.TEXTURED, base, 0, 0, 0, 0, BASE_W, BASE_H, BASE_W, BASE_H);
         if (!faceDown && rank.hasCorners()) {
             drawCorners(gfx, font, rank, suit, rank.isCourt());
             for (float[] e : PIP_LAYOUTS[rank.ordinal()]) {
@@ -141,7 +141,7 @@ public final class TrumpCardRenderer {
 
     private static void drawCornerSet(GuiGraphicsExtractor gfx, Font font, TrumpRank rank, TrumpSuit suit, boolean plaque) {
         if (plaque) {
-            gfx.blit(GuiPipeline.DEFAULT, PLAQUE, 2, 2, 0, 0, 12, 20, 12, 20);
+            gfx.blit(GuiPipeline.TEXTURED, PLAQUE, 2, 2, 0, 0, 12, 20, 12, 20);
         }
         if (rank == TrumpRank.TEN) {
             // "10"は詰めて描画 (自然送りだと場の模様に触れる)
@@ -150,7 +150,7 @@ public final class TrumpCardRenderer {
         } else {
             text(gfx, font, rank.label(), CORNER_X, LABEL_Y, suit.color());
         }
-        gfx.blit(GuiPipeline.DEFAULT, suit.mini(), MINI_X, MINI_Y, 0, 0, MINI_W, MINI_H, MINI_W, MINI_H);
+        gfx.blit(GuiPipeline.TEXTURED, suit.mini(), MINI_X, MINI_Y, 0, 0, MINI_W, MINI_H, MINI_W, MINI_H);
     }
 
     /** 文字只收整數座標，小數部分改由矩陣平移。 */

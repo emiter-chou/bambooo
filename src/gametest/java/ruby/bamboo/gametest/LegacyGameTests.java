@@ -228,6 +228,11 @@ public final class LegacyGameTests {
         DaifugoManager.start(server, a);
         h.assertTrue(room.state == DaifugoRoom.State.PLAYING, "沒有開局：" + room.state);
         h.assertValueEqual(room.hands.stream().mapToInt(java.util.List::size).sum(), 52, "發出的牌數（54 張扣掉 2 張蓋牌）");
+        // 首輪由持有方塊 3 的人先出，紀錄裡的 CPU 名字要帶標記，client 才能翻譯
+        for (var seat : room.seats) {
+            h.assertValueEqual(seat.displayName().startsWith(DaifugoRoom.CPU_NAME_PREFIX), !seat.isHuman(), "紀錄用的名字：" + seat.displayName());
+        }
+        h.assertTrue(room.snapshotFor(0).seats.stream().noneMatch(v -> v.name().contains(":")), "座位名稱不可帶標記");
         room.leaveInGame(room.seatOf(b.getUUID()));
         room.leaveInGame(room.seatOf(a.getUUID()));
         for (int i = 0; i < 40000 && room.state == DaifugoRoom.State.PLAYING; i++) {

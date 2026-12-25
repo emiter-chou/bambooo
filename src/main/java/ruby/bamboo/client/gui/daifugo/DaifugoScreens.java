@@ -1,6 +1,7 @@
 package ruby.bamboo.client.gui.daifugo;
 
 import net.minecraft.network.chat.Component;
+import ruby.bamboo.daifugo.DaifugoRoom;
 import ruby.bamboo.daifugo.DaifugoSnapshot;
 
 /**
@@ -33,6 +34,9 @@ public final class DaifugoScreens {
     }
 
     public static String logLine(DaifugoSnapshot.LogEntry e) {
-        return Component.translatable(e.key(), (Object[]) e.args().toArray(new String[0])).getString();
+        Object[] args = e.args().stream().map(a -> a.startsWith(DaifugoRoom.CPU_NAME_PREFIX)
+                ? Component.translatable("screen.bamboomod.daifugo_cpu_" + a.substring(DaifugoRoom.CPU_NAME_PREFIX.length())).getString()
+                : a).toArray();
+        return Component.translatable(e.key(), args).getString();
     }
 }

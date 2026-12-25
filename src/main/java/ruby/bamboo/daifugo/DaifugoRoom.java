@@ -53,8 +53,9 @@ public class DaifugoRoom {
             return playerId != null;
         }
 
+        /** 紀錄用的名字。CPU 只存代號，加上標記讓 client 換成譯名（玩家名稱不會有冒號）。 */
         public String displayName() {
-            return name;
+            return playerId == null ? CPU_NAME_PREFIX + name : name;
         }
     }
 
@@ -62,6 +63,7 @@ public class DaifugoRoom {
         CpuBrain.Play choose(int seat, CpuBrain.View view, List<Integer> hand);
     }
 
+    public static final String CPU_NAME_PREFIX = "cpu:";
     public static final int SEATS = 4;
     public static final int CPU_DELAY = 30;
     public static final int ROUND_END_DELAY = 140;
@@ -237,7 +239,7 @@ public class DaifugoRoom {
         }
         seats[idx].connected = false;
         String cpuName = cpuName(CpuBrain.Personality.CREEPER);
-        addLog("log.bamboomod.daifugo_cpu", seats[idx].name, cpuName);
+        addLog("log.bamboomod.daifugo_cpu", seats[idx].name, CPU_NAME_PREFIX + cpuName);
     }
 
     private int firstHumanSeat() {
@@ -1060,7 +1062,7 @@ public class DaifugoRoom {
             if (s == null) {
                 views.add(null);
             } else {
-                views.add(new DaifugoSnapshot.SeatView(s.displayName(), s.cpu, s.connected,
+                views.add(new DaifugoSnapshot.SeatView(s.name, s.cpu, s.connected,
                         hands.get(i).size(), roundRank[i], prevRank[i]));
             }
         }

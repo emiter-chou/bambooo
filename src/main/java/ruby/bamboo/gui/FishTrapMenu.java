@@ -9,6 +9,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import ruby.bamboo.core.init.BambooItems;
 import ruby.bamboo.core.init.BambooMenus;
 
 public class FishTrapMenu extends AbstractContainerMenu {
@@ -25,7 +26,12 @@ public class FishTrapMenu extends AbstractContainerMenu {
         this.container = container;
         this.data = data;
 
-        this.addSlot(new Slot(container, 0, 34, 34, Slot.Section.INPUT));
+        this.addSlot(new Slot(container, 0, 34, 34, Slot.Section.INPUT) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(BambooItems.FISHING_BAIT.get());
+            }
+        });
         this.addSlot(new OutputSlot(container, 1, 114, 26));
         this.addSlot(new OutputSlot(container, 2, 132, 26));
         this.addSlot(new OutputSlot(container, 3, 114, 44));

@@ -31,6 +31,8 @@ import net.minecraft.world.level.redstone.Orientation;
 import org.jspecify.annotations.Nullable;
 import ruby.bamboo.core.config.SpringConfig;
 import ruby.bamboo.core.init.BambooBlocks;
+import ruby.bamboo.core.init.SpringFluids;
+import net.minecraft.world.level.material.FluidState;
 
 /**
  * 溫泉水。不使用原版的流體擴散：每格以 PARENT_DIR 指向供水來源，沿著它可以走回溫泉源。
@@ -56,6 +58,12 @@ public class SpringWaterBlock extends LiquidBlock {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(PARENT_DIR, COLOR);
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        SpringColor color = state.getValue(COLOR);
+        return super.getFluidState(state).setValue(SpringFluids.SpringFluid.DYED, color != SpringColor.DEFAULT && color != SpringColor.VANILLA);
     }
 
     static BlockState fresh(Direction parent, SpringColor color) {

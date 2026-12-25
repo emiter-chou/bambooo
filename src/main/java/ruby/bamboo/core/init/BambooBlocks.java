@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -470,7 +471,7 @@ public final class BambooBlocks {
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(BlockSoundSets.STONE).strength(1.0F, 300.0F));
     public static final DeferredBlock<SpringWaterBlock> SPRING_WATER = BLOCKS.registerBlock(
             "spring_water", p -> new SpringWaterBlock(SpringFluids.SPRING_WATER_SOURCE.get(), p),
-            () -> BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noCollision().strength(100.0F).noLootTable().noOcclusion());
+            () -> BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).noOcclusion());
     public static final DeferredBlock<MiniatureBlock> MINIATURE = BLOCKS.registerBlock(
             "miniature", MiniatureBlock::new,
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F, 3.0F).noOcclusion()

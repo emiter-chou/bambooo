@@ -1,5 +1,14 @@
 package ruby.bamboo.client.renderer;
 
+import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.HumanoidArm;
+import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.entity.monster.cubemob.MagmaCube;
 import net.minecraft.world.entity.monster.cubemob.Slime;
@@ -136,6 +145,56 @@ public final class TransformRenderHandler {
         } finally {
             poseStack.popPose();
         }
+    }
+
+    /** 第一人稱手臂：人形而且有單獨手臂的生物換成牠自己的，其餘（四足、雙手抱胸的村民類）維持玩家的手。 */
+    @SubscribeEvent
+    public static void onRenderArm(RenderArmEvent event) {
+        var avatar = event.getPlayerRenderState().avatarRenderState;
+        Disguise disguise = avatar == null ? null : avatar.getRenderData(DISGUISE);
+        if (disguise == null || !(disguise.renderer() instanceof LivingEntityRenderer<?, ?, ?> living)
+                || !(disguise.state() instanceof LivingEntityRenderState state)
+                || TransformRegistry.configOf(BuiltInRegistries.ENTITY_TYPE.getKey(state.entityType).toString()).mode() != TransformRegistry.RenderMode.TRUE) {
+            return;
+        }
+        boolean right = event.getArm() == HumanoidArm.RIGHT;
+        ModelPart root = living.getModel().root();
+        String name = right ? "right_arm" : "left_arm";
+        if (!root.hasChild(name)) {
+            return;
+        }
+        ModelPart arm = root.getChild(name);
+        arm.resetPose();
+        arm.visible = true;
+        arm.setPos(0.0F, 0.0F, 0.0F);
+        arm.setRotation(0.0F, 0.0F, 0.0F);
+        // 手臂長短、粗細各不相同：對齊玩家手臂的中心與手掌位置
+        float[] box = {Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        arm.visit(new PoseStack(), (pose, path, index, cube) -> {
+            if (path.isEmpty()) {
+                box[0] = Math.min(box[0], cube.minX);
+                box[1] = Math.max(box[1], cube.maxX);
+                box[2] = Math.max(box[2], cube.maxY);
+            }
+        });
+        if (box[0] > box[1]) {
+            return;
+        }
+        float side = right ? -1.0F : 1.0F;
+        PoseStack poseStack = event.getPoseStack();
+        poseStack.pushPose();
+        poseStack.translate(side * 5.0F / 16.0F, 2.0F / 16.0F, 0.0F);
+        poseStack.rotate(Axis.ZP, side * -0.1F);
+        poseStack.translate((side - (box[0] + box[1]) / 2.0F) / 16.0F, (10.0F - box[2]) / 16.0F, 0.0F);
+        event.getSubmitNodeCollector().submitModelPart(arm, poseStack, RenderTypes.entityTranslucent(textureOf(living, state)),
+                event.getLightCoords(), OverlayTexture.NO_OVERLAY, null);
+        poseStack.popPose();
+        event.setCanceled(true);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Identifier textureOf(LivingEntityRenderer<?, ?, ?> renderer, LivingEntityRenderState state) {
+        return ((LivingEntityRenderer<?, LivingEntityRenderState, ?>) renderer).getTextureLocation(state);
     }
 
     /** 替身不會自己 tick，步行與各種族的動作在這裡推進。 */

@@ -38,8 +38,21 @@ public class LlamaCompanionEntity extends Llama {
     public LlamaCompanionEntity(EntityType<? extends Llama> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
-        // default chest
-        this.setChest(true);
+        this.equipChest();
+    }
+
+    /** 物品欄大小在建構時就決定了，加上箱子後要重建才有格子。 */
+    private void equipChest() {
+        if (!this.hasChest()) {
+            this.setChest(true);
+            this.createInventory();
+        }
+    }
+
+    /** 箱子固定 5 欄（15 格），不像野生駱馬隨機。 */
+    @Override
+    public int getStrength() {
+        return 5;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -66,8 +79,7 @@ public class LlamaCompanionEntity extends Llama {
     public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
         if (tag.read(TAG_OWNER, UUIDUtil.CODEC).isPresent()) ownerUUID = tag.read(TAG_OWNER, UUIDUtil.CODEC).orElse(null);
-        // ensure chested after load
-        this.setChest(true);
+        this.equipChest();
     }
 
     @Override
@@ -167,6 +179,6 @@ public class LlamaCompanionEntity extends Llama {
         this.setOwnerUUID(player.getUUID());
         this.setTamed(true);
         this.setPersistenceRequired();
-        this.setChest(true);
+        this.equipChest();
     }
 }

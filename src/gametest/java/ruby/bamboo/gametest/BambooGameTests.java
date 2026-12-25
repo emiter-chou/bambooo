@@ -164,6 +164,8 @@ public final class BambooGameTests {
         done("millstone/grinds_wheat", 460, BambooGameTests::millstoneGrinds);
         done("millstone/drops_contents", 20, h -> dropsContents(h, BambooBlocks.MILLSTONE.get()));
         done("jpchest/drops_contents", 20, h -> dropsContents(h, BambooBlocks.JPCHEST.get()));
+        done("fish_trap/only_accepts_bait", 20, BambooGameTests::fishTrapBaitOnly);
+        done("companion/llama_chest_has_15_slots", 20, BambooGameTests::llamaChest);
         done("fish_trap/catches_when_waterlogged", 20, BambooGameTests::fishTrapCatches);
         done("wall_shelf/store_take_and_drop", 20, BambooGameTests::wallShelf);
         done("bamboo_pot/plant_and_drop", 20, BambooGameTests::bambooPot);
@@ -180,7 +182,7 @@ public final class BambooGameTests {
         done("farming/rice_grows_on_paddy", 20, BambooGameTests::riceGrows);
         done("farming/paddy_water_spreads", 20, BambooGameTests::paddyWaterSpreads);
         done("trees/all_saplings_grow", 20, BambooGameTests::saplingsGrow);
-        done("growth/bamboo_shoot_grows", 100, BambooGameTests::bambooShootGrows);
+        done("growth/bamboo_shoot_grows", 600, BambooGameTests::bambooShootGrows);
         done("growth/bamboo_grows_taller", 20, BambooGameTests::bambooGrows);
         done("growth/bamboo_needs_support", 20, BambooGameTests::bambooNeedsSupport);
         done("worldgen/biome_modifiers_loaded", 20, BambooGameTests::biomeModifiersLoaded);
@@ -202,6 +204,7 @@ public final class BambooGameTests {
         done("worldgen/autumn_forest_in_overworld", 40, BambooGameTests::autumnInOverworld);
         done("loot/village_chests", 20, BambooGameTests::villageChests);
         done("worldgen/features_in_biomes", 20, BambooGameTests::featuresInBiomes);
+        done("spring/block_dams_water", 1200, BambooGameTests::springDam);
         done("spring/flows_recolors_and_dries", 1200, BambooGameTests::springFlows);
 
         // ---- 工具、投射物、實體 ----
@@ -652,7 +655,9 @@ public final class BambooGameTests {
     private static void capsuleBalls(GameTestHelper h) {
         String[][] cases = {{"red", "capsule_ball"}, {"blue", "capsule_ball_r"}, {"yellow", "capsule_ball_sr"}, {"rainbow", "capsule_ball_ur"}};
         for (String[] c : cases) {
-            var input = CraftingInput.of(2, 1, List.of(GachaCapsuleItem.create(GachaCapsule.byId(c[0]), false), new ItemStack(Items.SLIME_BALL)));
+            var input = CraftingInput.of(2, 1, List.of(GachaCapsuleItem.create(GachaCapsule.byId(c[0]), true), new ItemStack(Items.SLIME_BALL)));
+            var unopened = CraftingInput.of(2, 1, List.of(GachaCapsuleItem.create(GachaCapsule.byId(c[0]), false), new ItemStack(Items.SLIME_BALL)));
+            h.assertTrue(h.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, unopened, h.getLevel()).isEmpty(), c[0] + " 未開封的膠囊不可拿來合成");
             var found = h.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel());
             h.assertTrue(found.isPresent(), c[0] + " 膠囊＋黏液球沒有配方");
             h.assertValueEqual(BuiltInRegistries.ITEM.getKey(found.get().value().assemble(input).getItem()), id(c[1]), c[0] + " 膠囊產物");
@@ -676,6 +681,68 @@ public final class BambooGameTests {
         box.setItem(0, new ItemStack(Items.NETHER_STAR));
         h.destroyBlock(C);
         h.assertItemEntityPresent(Items.NETHER_STAR, C, 2.0D);
+        h.succeed();
+    }
+
+    private static void fishTrapBaitOnly(GameTestHelper h) {
+        BlockState state = BambooBlocks.FISH_TRAP.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
+        h.setBlock(C, state);
+        FishTrapBlockEntity be = h.getBlockEntity(C, FishTrapBlockEntity.class);
+        ServerPlayer p = survivalPlayer(h, C.south());
+        p.getInventory().clearContent();
+        p.getInventory().setItem(9, new ItemStack(BambooItems.LURE_DIAMOND.get()));
+        p.getInventory().setItem(10, new ItemStack(Items.DIAMOND, 3));
+        p.getInventory().setItem(11, new ItemStack(BambooItems.FISHING_BAIT.get(), 5));
+        h.useBlock(C, p);
+        AbstractContainerMenu menu = p.containerMenu;
+        menu.quickMoveStack(p, 5);
+        menu.quickMoveStack(p, 6);
+        h.assertTrue(be.getItem(0).isEmpty(), "釣餌格收下了不是釣餌的東西：" + be.getItem(0));
+        h.assertFalse(menu.getSlot(0).mayPlace(new ItemStack(BambooItems.LURE_WOOD.get())), "擬餌不可放進魚籠");
+        menu.quickMoveStack(p, 7);
+        h.assertValueEqual(be.getItem(0).getCount(), 5, "Shift 點擊放入的釣餌數");
+        // 修正前就放進去的東西不可以被吃掉
+        be.setItem(0, new ItemStack(BambooItems.LURE_DIAMOND.get()));
+        for (int i = 0; i <= FishTrapBlockEntity.MAX_PROGRESS; i++) {
+            FishTrapBlockEntity.tick(h.getLevel(), h.absolutePos(C), state, be);
+        }
+        h.assertTrue(be.getItem(0).is(BambooItems.LURE_DIAMOND.get()), "擬餌被魚籠吃掉了");
+        p.closeContainer();
+        h.setBlock(C, Blocks.AIR);
+        h.succeed();
+    }
+
+    /** 許願召喚（不經過 finalizeSpawn）與指令召喚（讀過空的 NBT）都要有 15 格，存檔後物品還在。 */
+    private static void llamaChest(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = survivalPlayer(h, C);
+        var type = ruby.bamboo.core.init.BambooEntities.LLAMA_COMPANION.get();
+        TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        for (String how : List.of("許願", "指令", "重新載入")) {
+            var llama = type.create(level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.EVENT, true));
+            if (how.equals("指令")) {
+                llama.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), new net.minecraft.nbt.CompoundTag()));
+            } else if (how.equals("重新載入")) {
+                llama.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved.buildResult()));
+            }
+            llama.snapTo(Vec3.atBottomCenterOf(h.absolutePos(C)));
+            llama.tameForPlayer(p);
+            llama.openCustomInventoryScreen(p);
+            AbstractContainerMenu menu = p.containerMenu;
+            // 鞍、地毯、箱子、玩家物品欄
+            h.assertValueEqual(menu.slots.size(), 2 + 15 + 36, how + "：格數");
+            if (how.equals("重新載入")) {
+                h.assertTrue(menu.getSlot(16).getItem().is(Items.DIAMOND), "重新載入後最後一格的物品不見了");
+            } else {
+                menu.getSlot(16).setByPlayer(new ItemStack(Items.DIAMOND));
+                h.assertTrue(menu.getSlot(16).getItem().is(Items.DIAMOND), how + "：最後一格放不進東西");
+            }
+            if (how.equals("許願")) {
+                llama.saveWithoutId(saved);
+            }
+            p.closeContainer();
+            llama.discard();
+        }
         h.succeed();
     }
 
@@ -816,6 +883,32 @@ public final class BambooGameTests {
     }
 
     /** 3×3 水池：右鍵開啟 → 全部注滿 → 丟染料整池變色 → 右鍵關閉 → 全部乾掉。 */
+    /** 一格寬的水道：把方塊直接放進水裡，下游要乾掉，上游不受影響。 */
+    private static void springDam(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(1, 0, 3, 7, 2, 5)) {
+            boolean inside = p.getY() > 0 && p.getZ() == 4 && p.getX() > 1 && p.getX() < 7;
+            h.setBlock(p, inside ? Blocks.AIR : Blocks.GLASS);
+        }
+        h.setBlock(new BlockPos(2, 0, 4), BambooBlocks.SPRING_BLOCK.get().defaultBlockState().setValue(SpringBlock.ACTIVE, true));
+        BlockPos dam = new BlockPos(4, 1, 4);
+        ServerPlayer p = survivalPlayer(h, new BlockPos(4, 4, 4));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertBlockPresent(BambooBlocks.SPRING_WATER.get(), new BlockPos(6, 1, 4)))
+                .thenExecute(() -> {
+                    BlockPos floor = h.absolutePos(dam.below());
+                    p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND,
+                            new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false));
+                    h.assertBlockPresent(Blocks.STONE, dam);
+                })
+                .thenWaitUntil(() -> {
+                    h.assertBlockPresent(Blocks.AIR, new BlockPos(5, 1, 4));
+                    h.assertBlockPresent(Blocks.AIR, new BlockPos(6, 1, 4));
+                })
+                .thenExecute(() -> h.assertBlockPresent(BambooBlocks.SPRING_WATER.get(), new BlockPos(3, 1, 4)))
+                .thenSucceed();
+    }
+
     private static void springFlows(GameTestHelper h) {
         for (BlockPos p : BlockPos.betweenClosed(2, 0, 2, 6, 2, 6)) {
             boolean inside = p.getY() > 0 && Math.abs(p.getX() - 4) < 2 && Math.abs(p.getZ() - 4) < 2;

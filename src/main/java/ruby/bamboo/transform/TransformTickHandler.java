@@ -87,6 +87,21 @@ public final class TransformTickHandler {
         }
     }
 
+    /**
+     * クモの登攀 (バニラクモ準拠: 壁接触で上昇。スニークで抑制し、静止・下降を可能にする)。
+     * 玩家的移動由 client 決定，只在伺服器端改速度沒有作用，所以兩端都要呼叫。
+     */
+    public static void climb(Player player, String id) {
+        if ((id.equals("minecraft:spider") || id.equals("minecraft:cave_spider"))
+                && player.horizontalCollision && !player.isCrouching() && !player.isInWater()
+                && !player.isInLava() && !player.isFallFlying() && !player.isPassenger()
+                && !player.getAbilities().flying && !player.isSpectator()) {
+            Vec3 delta = player.getDeltaMovement();
+            player.setDeltaMovement(delta.x, Math.max(delta.y, 0.25D), delta.z);
+            player.fallDistance = 0F;
+        }
+    }
+
     private static void tickPlayer(ServerPlayer player, ServerLevel level, String id, TransformStorage s, long time) {
         Vec3 delta = player.getDeltaMovement();
         // 疑似滑空 (エリトラなし。地上でOFF・空中スペースでトグルした glideOn が true のときのみ)
@@ -96,15 +111,7 @@ public final class TransformTickHandler {
             player.setDeltaMovement(delta.x * 0.98D, delta.y * 0.6D, delta.z * 0.98D);
             player.fallDistance *= 0.7F;
         }
-        // クモの登攀 (バニラクモ準拠: 壁接触で上昇。サーバー側 zza は常に0のため使わない。
-        // スニークで抑制し、静止・下降を可能にする)
-        if ((id.equals("minecraft:spider") || id.equals("minecraft:cave_spider"))
-                && player.horizontalCollision && !player.isCrouching() && !player.isInWater()
-                && !player.isInLava() && !player.isFallFlying() && !player.isPassenger()
-                && !player.isCreative() && !player.isSpectator()) {
-            player.setDeltaMovement(delta.x, Math.max(delta.y, 0.25D), delta.z);
-            player.fallDistance = 0F;
-        }
+        climb(player, id);
         // クモの巣の減速無効 (move 内で消費される stuck 乗数を tick 終了時に上書きする)
         if ((id.equals("minecraft:spider") || id.equals("minecraft:cave_spider"))
                 && isInCobweb(player)) {

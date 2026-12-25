@@ -109,7 +109,7 @@ public class StatusBookScreen extends Screen {
         float partialTick = gfx.partialTicks();
         int bx = (this.width - BG_W) / 2;
         int by = bgTop();
-        gfx.blit(GuiPipeline.DEFAULT, BG, bx, by, 0, 0, BG_W, BG_H, BG_W, BG_H);
+        gfx.blit(GuiPipeline.TEXTURED, BG, bx, by, 0, 0, BG_W, BG_H, BG_W, BG_H);
         int pw = 240;
         int x0 = bx + 18;
         int y = by + 14;

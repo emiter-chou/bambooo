@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "package": "ruby.bamboo.mixin.compat",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "IrisBlockIdMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
