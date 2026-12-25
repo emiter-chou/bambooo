@@ -54,3 +54,11 @@ net/
 runClient.bat
 runServer.bat
 runClient - コピー.bat
+
+# local settings / notes
+.vscode/
+DevelopmentRecords/
+DevelopmentRecordsIndex.md
+Memory.md
+StructureAndQuestion.md
+Documents/
