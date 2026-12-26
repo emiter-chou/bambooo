@@ -45,6 +45,16 @@ neoForge {
             programArgument '--nogui'
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
+        // 含測試模組的 client：gradlew runAutoClient -Pworld=<run/autoclient/saves 內的資料夾>
+        autoClient {
+            client()
+            gameDirectory = project.file('run/autoclient')
+            sourceSet = sourceSets.gametest
+            loadedMods = [mods.bamboomod, mods.bamboomodtest]
+            if (project.hasProperty('world')) {
+                programArguments.addAll '--quickPlaySingleplayer', project.property('world').toString()
+            }
+        }
         // headless 自動測試：gradlew runGameTestServer（結束碼 = 失敗的必要測試數）
         gameTestServer {
             type = 'gameTestServer'

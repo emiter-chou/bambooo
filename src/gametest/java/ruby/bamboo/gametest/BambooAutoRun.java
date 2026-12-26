@@ -117,6 +117,14 @@ public final class BambooAutoRun {
             planLeaves(mc);
             return;
         }
+        if (mode().equals("travel")) {
+            planTravel(mc);
+            return;
+        }
+        if (mode().equals("wish")) {
+            planWish(mc);
+            return;
+        }
         if (mode().equals("gui")) {
             planBooks(mc);
             return;
@@ -304,6 +312,55 @@ public final class BambooAutoRun {
         }));
         shot(mc, "gui_llama");
         step(5, () -> mc.gui.setScreen(null));
+        expected = 0;
+    }
+
+    /** 旗標檔內容為 travel：從兩個遠處出發（一個在地底），檢查所有原版生態域的落點，最後拍蘑菇地。 */
+    private void planTravel(Minecraft mc) {
+        // 所有原版生態域，含自己寫才能到的地獄、終界與地下洞窟
+        for (BlockPos from : List.of(new BlockPos(30000, 80, -30000), new BlockPos(60000, -20, -60000))) {
+            step(1, () -> onServer(mc, p -> p.level().registryAccess().lookupOrThrow(Registries.BIOME).listElementIds()
+                    .map(k -> k.identifier().toString()).filter(id -> id.startsWith("minecraft:") && !id.endsWith(":the_void"))
+                    .forEach(id -> WorldgenSurvey.landing(p, id, from))));
+        }
+        step(60, () -> onServer(mc, p -> {
+            p.setGameMode(GameType.CREATIVE);
+            command(p, "time set noon");
+            p.teleportTo(30000, 100, -30000);
+            ruby.bamboo.handler.WishEventHandler.triggerForWand(p);
+            ruby.bamboo.network.WishChoicePacket.accept(p, "travel/mushroom_fields");
+        }));
+        step(60, () -> mc.gui.setScreen(null));
+        shot(mc, "travel_mushroom");
+        expected = 0;
+    }
+
+    /** 旗標檔內容為 wish：許願選單各頁，並實際點選「變身 → 貓 → 許願」。 */
+    private void planWish(Minecraft mc) {
+        step(40, () -> onServer(mc, p -> ruby.bamboo.handler.WishEventHandler.triggerForWand(p)));
+        step(80, () -> { });
+        shot(mc, "wish_home");
+        for (int i = 0; i < 8; i++) {
+            int index = i;
+            step(10, BambooClientScreens::openWish);
+            step(20, () -> press(mc, index));
+            shot(mc, "wish_page_" + i);
+        }
+        step(10, BambooClientScreens::openWish);
+        step(10, () -> press(mc, 1));
+        step(20, () -> press(mc, 1));
+        shot(mc, "wish_selected");
+        step(40, () -> mc.gui.screen().children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast)
+                .filter(b -> b.getMessage().equals(net.minecraft.network.chat.Component.translatable("bamboomod.wish.button")))
+                .findFirst().ifPresent(b -> b.onPress(new net.minecraft.client.input.KeyEvent(32, 0, 0, false))));
+        step(1, () -> BambooMod.LOGGER.info("[autorun] 許願選單：client 變身={}，畫面={}", TransformHelper.getId(mc.player), mc.gui.screen()));
+        shot(mc, "wish_result");
+        // 主世界沒有地獄的生態域：應退還機會並重新打開選單
+        step(40, () -> onServer(mc, p -> ruby.bamboo.core.wish.WishManager.resolveAndExecute(p, "緋紅森林", true)));
+        shot(mc, "wish_retry");
+        step(5, () -> mc.gui.setScreen(null));
+        step(20, () -> onServer(mc, p -> TransformHelper.clearTransform(p)));
         expected = 0;
     }
 

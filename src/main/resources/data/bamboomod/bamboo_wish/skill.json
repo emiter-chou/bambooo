@@ -1,6 +1,6 @@
 {
   "id": "wish/skill",
-  "pattern": "スキル|すきる|skill",
+  "pattern": "スキル|すきる|skill|技能|秘傳書|秘传书",
   "match": "regex",
   "priority": false,
   "weight": 1,

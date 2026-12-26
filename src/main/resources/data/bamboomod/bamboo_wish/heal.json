@@ -1,6 +1,6 @@
 {
   "id": "wish/heal",
-  "pattern": "元気|げんき|回復|heal",
+  "pattern": "元気|げんき|回復|heal|恢復|恢复|回血",
   "match": "regex",
   "priority": false,
   "weight": 1,

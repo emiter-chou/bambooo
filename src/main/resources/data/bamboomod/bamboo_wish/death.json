@@ -1,6 +1,6 @@
 {
   "id": "wish/death",
-  "pattern": "死|しにたい|death|kill me",
+  "pattern": "死|しにたい|death|kill me|殺了我|杀了我",
   "match": "regex",
   "priority": false,
   "weight": 1,

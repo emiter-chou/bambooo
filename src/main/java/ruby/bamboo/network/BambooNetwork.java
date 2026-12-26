@@ -36,6 +36,7 @@ public final class BambooNetwork {
         registrar.playToServer(FishingResultPacket.TYPE, FishingResultPacket.STREAM_CODEC, FishingResultPacket::handle);
         registrar.playToClient(WishOpenPacket.TYPE, WishOpenPacket.STREAM_CODEC, WishOpenPacket::handle);
         registrar.playToServer(WishRequestPacket.TYPE, WishRequestPacket.STREAM_CODEC, WishRequestPacket::handle);
+        registrar.playToServer(WishChoicePacket.TYPE, WishChoicePacket.STREAM_CODEC, WishChoicePacket::handle);
         registrar.playToServer(SkillReadCancelPacket.TYPE, SkillReadCancelPacket.STREAM_CODEC, SkillReadCancelPacket::handle);
         registrar.playToClient(SkillReadClosePacket.TYPE, SkillReadClosePacket.STREAM_CODEC, SkillReadClosePacket::handle);
         registrar.playToClient(SkillReadOpenPacket.TYPE, SkillReadOpenPacket.STREAM_CODEC, SkillReadOpenPacket::handle);

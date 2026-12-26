@@ -46,7 +46,7 @@ public class WishJsonLoader extends SimpleJsonResourceReloadListener<JsonElement
     @Override
     protected void apply(Map<Identifier, JsonElement> map, ResourceManager manager, ProfilerFiller profiler) {
         List<WishEntry> newEntries = new ArrayList<>();
-        List<String> newPrefixes = new ArrayList<>(List.of("アイテム", "あいてむ", "item"));
+        List<String> newPrefixes = new ArrayList<>(List.of("アイテム", "あいてむ", "item", "物品"));
 
         for (Map.Entry<Identifier, JsonElement> e : map.entrySet()) {
             Identifier rl = e.getKey();

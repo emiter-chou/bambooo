@@ -1,6 +1,6 @@
 {
   "id": "wish/dolphin",
-  "pattern": "いるか|イルカ|dolphin",
+  "pattern": "いるか|イルカ|dolphin|海豚",
   "match": "regex",
   "priority": false,
   "weight": 1,

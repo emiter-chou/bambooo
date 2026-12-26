@@ -265,11 +265,7 @@ public class FishingMinigameScreen extends Screen {
                 if (item != null) {
                     ItemStack tmp = new ItemStack(item);
                     FishSize size = FishSize.fromIndex(pkt.sizeOrdinal);
-                    String sizeName = switch (size) {
-                        case BRONZE -> "ブロンズ";
-                        case SILVER -> "シルバー";
-                        case GOLD -> "ゴールド";
-                    };
+                    Component sizeName = Component.translatable("screen.bamboomod.fishing.size." + size.name().toLowerCase(java.util.Locale.ROOT));
                     Component msg = Component.translatable("message.bamboomod.fishing.success", tmp.getHoverName().getString(), sizeName).withStyle(ChatFormatting.GOLD);
                     mc.player.sendSystemMessage(msg);
                 }

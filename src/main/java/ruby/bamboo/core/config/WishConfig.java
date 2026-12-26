@@ -35,8 +35,9 @@ public class WishConfig {
             fallbackMode = b.comment("Fallback mode: random / nothing / iron")
                     .define("fallbackMode", "random", o -> o instanceof String s
                             && (s.equalsIgnoreCase("random") || s.equalsIgnoreCase("nothing") || s.equalsIgnoreCase("iron")));
+            // 選單要慢慢看，舊預設 20 秒不夠。超出範圍的值會被更正到下限，所以下限等於預設，舊設定檔的 400 也會變 5 分鐘
             wishTimeoutTicks = b.comment("Pending timeout ticks for wish request")
-                    .defineInRange("wishTimeoutTicks", 400, 100, 6000);
+                    .defineInRange("wishTimeoutTicks", 6000, 6000, 72000);
             punishGreed = b.comment("Enable greed punishment")
                     .define("punishGreed", true);
             overenchantChance = b.comment("Chance 1/overenchantChance that one enchantment on a wished tool exceeds its max level by 1 (0 to disable)")

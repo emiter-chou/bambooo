@@ -52,7 +52,7 @@
     {"id": "wish/zh_transform_guardian", "pattern": "變成(?:一隻|一個)?(?:深海守衛)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.guardian", "effect": {"type": "transform", "entity": "minecraft:guardian"}},
     {"id": "wish/zh_transform_elder_guardian", "pattern": "變成(?:一隻|一個)?(?:遠古深海守衛)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.elder_guardian", "effect": {"type": "transform", "entity": "minecraft:elder_guardian"}},
     {"id": "wish/zh_transform_squid", "pattern": "變成(?:一隻|一個)?(?:魷魚)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.squid", "effect": {"type": "transform", "entity": "minecraft:squid"}},
-    {"id": "wish/zh_transform_glow_squid", "pattern": "變成(?:一隻|一個)?(?:發光魷魚)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.glow_squid", "effect": {"type": "transform", "entity": "minecraft:glow_squid"}},
+    {"id": "wish/zh_transform_glow_squid", "pattern": "變成(?:一隻|一個)?(?:發光魷魚|螢光魷魚)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.glow_squid", "effect": {"type": "transform", "entity": "minecraft:glow_squid"}},
     {"id": "wish/zh_transform_axolotl", "pattern": "變成(?:一隻|一個)?(?:六角恐龍)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.axolotl", "effect": {"type": "transform", "entity": "minecraft:axolotl"}},
     {"id": "wish/zh_transform_frog", "pattern": "變成(?:一隻|一個)?(?:青蛙)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.frog", "effect": {"type": "transform", "entity": "minecraft:frog"}},
     {"id": "wish/zh_transform_dolphin", "pattern": "變成(?:一隻|一個)?(?:海豚)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.dolphin", "effect": {"type": "transform", "entity": "minecraft:dolphin"}},
@@ -60,18 +60,18 @@
     {"id": "wish/zh_transform_warden", "pattern": "變成(?:一隻|一個)?(?:伏守者)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.warden", "effect": {"type": "transform", "entity": "minecraft:warden"}},
     {"id": "wish/zh_transform_ravager", "pattern": "變成(?:一隻|一個)?(?:劫毀獸)$", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.transform.ravager", "effect": {"type": "transform", "entity": "minecraft:ravager"}},
     {"id": "wish/zh_untransform", "pattern": "變回人類|解除變身", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.untransform", "effect": {"type": "untransform"}},
-    {"id": "wish/zh_diamond", "pattern": "鑽石", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "give_item", "item": "minecraft:diamond", "count": 3}},
+    {"id": "wish/zh_diamond", "pattern": "鑽石(?!鋤)", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "give_item", "item": "minecraft:diamond", "count": 3}},
     {"id": "wish/zh_gold", "pattern": "黃金|金錠", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "give_item", "item": "minecraft:gold_ingot", "count": 8}},
     {"id": "wish/zh_coin", "pattern": "扭蛋", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "give_item", "item": "bamboomod:gacha_coin", "count": 4}},
     {"id": "wish/zh_katana", "pattern": "武士刀", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "give_item", "item": "bamboomod:commonkatana", "count": 1}},
     {"id": "wish/zh_maid", "pattern": "女僕", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "give_item", "item": "bamboomod:maid_clothes", "count": 1}},
-    {"id": "wish/zh_sakura", "pattern": "櫻花", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "give_item", "item": "bamboomod:sakura_gem", "count": 2}},
+    {"id": "wish/zh_sakura", "pattern": "櫻花(?!樹?林)", "match": "regex", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "give_item", "item": "bamboomod:sakura_gem", "count": 2}},
     {"id": "wish/zh_heal", "pattern": "治療|補血", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.heal", "effect": {"type": "heal"}},
     {"id": "wish/zh_clear", "pattern": "晴天|放晴", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.weather.clear", "effect": {"type": "weather", "kind": "clear", "duration": 6000}},
     {"id": "wish/zh_xp", "pattern": "經驗", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.xp", "effect": {"type": "xp", "levels": 5}},
     {"id": "wish/zh_home", "pattern": "回家", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.return", "effect": {"type": "teleport_respawn"}},
     {"id": "wish/zh_treasure", "pattern": "寶箱", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.treasure", "effect": {"type": "treasure_chest"}},
     {"id": "wish/zh_dolphin", "pattern": "海豚朋友|海豚夥伴", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "summon", "entity": "bamboomod:dolphin_companion", "count": 1}},
-    {"id": "wish/zh_llama", "pattern": "駱馬", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "summon", "entity": "bamboomod:llama_companion", "count": 1}}
+    {"id": "wish/zh_llama", "pattern": "駱馬|羊駝", "match": "contains", "priority": true, "weight": 1, "message": "bamboomod.wish.result.generic", "effect": {"type": "summon", "entity": "bamboomod:llama_companion", "count": 1}}
   ]
 }

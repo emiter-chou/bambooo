@@ -1,6 +1,6 @@
 {
   "id": "wish/xp",
-  "pattern": "経験値|けいけんち|レベル|level",
+  "pattern": "経験値|けいけんち|レベル|level|等級|等级|升級|升级",
   "match": "regex",
   "priority": false,
   "weight": 1,

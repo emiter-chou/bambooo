@@ -146,7 +146,7 @@ public class StatusBookScreen extends Screen {
             drawCenter(gfx, name, y, 0xFF4A3018);
             y += 16;
             String lvLine = r.lv() > 0
-                    ? "Lv" + r.lv() + " / MAX" + r.max() + " （成長率:" + r.growth() + "）"
+                    ? Component.translatable("screen.bamboomod.status.level", r.lv(), r.max(), r.growth()).getString()
                     : Component.translatable("screen.bamboomod.status.locked").getString();
             drawCenter(gfx, lvLine, y, 0xFF3A2A1A);
             y += 16;

@@ -11,7 +11,7 @@ import ruby.bamboo.client.ClientWishHandler;
 
 
 /**
- * S→C 願い入力画面を開けパケット。payloadなし。
+ * S→C 願い画面を開けパケット。retry=前の旅行先が見つからず、選び直してもらう場合。
  */
 public class WishOpenPacket implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<WishOpenPacket> TYPE =
@@ -25,17 +25,25 @@ public class WishOpenPacket implements CustomPacketPayload {
     }
 
 
+    private final boolean retry;
+
     public WishOpenPacket() {
+        this(false);
+    }
+
+    public WishOpenPacket(boolean retry) {
+        this.retry = retry;
     }
 
     public static void encode(WishOpenPacket msg, FriendlyByteBuf buf) {
+        buf.writeBoolean(msg.retry);
     }
 
     public static WishOpenPacket decode(FriendlyByteBuf buf) {
-        return new WishOpenPacket();
+        return new WishOpenPacket(buf.readBoolean());
     }
 
     public static void handle(WishOpenPacket msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> ClientWishHandler.handleOpen());
+        ctx.enqueueWork(() -> ClientWishHandler.handleOpen(msg.retry));
     }
 }

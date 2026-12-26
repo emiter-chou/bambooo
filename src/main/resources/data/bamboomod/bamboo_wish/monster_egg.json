@@ -1,6 +1,6 @@
 {
   "id": "wish/monster_egg",
-  "pattern": "モンスターエッグ|スポーンエッグ|spawn egg|monster egg",
+  "pattern": "モンスターエッグ|スポーンエッグ|spawn egg|monster egg|生怪蛋|刷怪蛋|生成蛋|怪物蛋",
   "match": "regex",
   "priority": false,
   "weight": 1,

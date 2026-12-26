@@ -1,6 +1,6 @@
 {
   "id": "wish/weather_clear",
-  "pattern": "晴れ|はれ",
+  "pattern": "晴れ|はれ|好天氣|好天气",
   "match": "regex",
   "priority": false,
   "weight": 1,

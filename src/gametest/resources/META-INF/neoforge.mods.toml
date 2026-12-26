@@ -11,6 +11,6 @@ description='''BambooMod 的 GameTest 與實機展示場。只供開發測試，
 [[dependencies.bamboomodtest]]
     modId="bamboomod"
     type="required"
-    versionRange="[26.4.1-0.7.0,)"
+    versionRange="[26.4.1-0.8.0,)"
     ordering="AFTER"
     side="BOTH"

@@ -1,1 +1,1 @@
-{"id": "wish/friend_horse",   "pattern": "友達|ともだち|仲間|なかま|馬|うま|horse",   "match": "regex",   "priority": false,   "weight": 1,   "message": "bamboomod.wish.result.generic",   "effect": {"type": "summon", "entity": "minecraft:horse", "count": 1} }
+{"id": "wish/friend_horse",   "pattern": "友達|ともだち|仲間|なかま|馬|うま|horse|朋友|夥伴|伙伴|同伴|马",   "match": "regex",   "priority": false,   "weight": 1,   "message": "bamboomod.wish.result.generic",   "effect": {"type": "summon", "entity": "minecraft:horse", "count": 1} }

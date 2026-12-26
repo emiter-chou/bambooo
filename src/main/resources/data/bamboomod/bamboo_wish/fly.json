@@ -1,6 +1,6 @@
 {
   "id": "wish/fly",
-  "pattern": "飛び|とびたい|fly",
+  "pattern": "飛び|とびたい|fly|飛行|飞行|想飛|想飞|會飛|会飞|飛起來|飞起来",
   "match": "regex",
   "priority": false,
   "weight": 1,

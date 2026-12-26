@@ -72,6 +72,9 @@ public final class LegacyParityTests {
         done("wish/legacy_summon_wish", 20, LegacyParityTests::wishSummon);
         done("wish/items_spawner_egg_book_chest", 40, LegacyParityTests::wishItems);
         done("wish/item_name_search", 20, LegacyParityTests::wishItemSearch);
+        done("wish/menu_choices_valid", 20, LegacyParityTests::wishMenu);
+        done("wish/chinese_keywords", 20, LegacyParityTests::wishChinese);
+        done("wish/short_input_not_misread", 20, LegacyParityTests::wishShortInput);
         done("transform/all_races_valid", 60, LegacyParityTests::racesValid);
         done("transform/wish_and_attributes", 20, LegacyParityTests::transformAttributes);
         done("transform/damage_rules", 20, LegacyParityTests::transformDamage);
@@ -240,6 +243,126 @@ public final class LegacyParityTests {
         boolean over = sword.getEnchantments().entrySet().stream()
                 .anyMatch(e -> e.getIntValue() == e.getKey().value().getMaxLevel() + 1);
         h.assertTrue(over, "工具應有一個超過上限的附魔：" + sword.getEnchantments());
+        h.succeed();
+    }
+
+    /** 選單的每一項都要有圖示、文字與可執行的願望；代號無效時不消耗機會。 */
+    private static void wishMenu(GameTestHelper h) {
+        Set<String> bad = new TreeSet<>();
+        Set<String> ids = new java.util.HashSet<>();
+        WishManager.getEntries().forEach(e -> ids.add(e.id));
+        var biomes = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        int count = 0;
+        for (var category : ruby.bamboo.core.wish.WishMenu.CATEGORIES) {
+            checkText(bad, category.id(), category.label());
+            for (var c : category.choices()) {
+                count++;
+                checkText(bad, c.key(), c.label());
+                checkText(bad, c.key(), c.sentence());
+                if (!BuiltInRegistries.ITEM.containsKey(Identifier.parse(c.icon()))) {
+                    bad.add(c.key() + " 沒有圖示 " + c.icon());
+                }
+                boolean ok = c.biome() != null
+                        ? biomes.containsKey(ResourceKey.create(Registries.BIOME, Identifier.parse(c.biome())))
+                        : ids.contains(c.entryId());
+                if (!ok || ruby.bamboo.core.wish.WishMenu.byKey(c.key()) != c) {
+                    bad.add(c.key() + " 無法執行");
+                }
+            }
+        }
+        h.assertTrue(count > 100, "選單只有 " + count + " 項");
+        h.assertTrue(bad.isEmpty(), bad.toString());
+
+        ServerPlayer p = player(h);
+        h.assertFalse(ruby.bamboo.network.WishChoicePacket.accept(p, "transform/pig"), "沒有觸發也能許願");
+        WishEventHandler.triggerForWand(p);
+        h.assertFalse(ruby.bamboo.network.WishChoicePacket.accept(p, "no/such"), "接受了無效的代號");
+        h.assertTrue(ruby.bamboo.network.WishChoicePacket.accept(p, "transform/pig"), "無效代號消耗了許願機會");
+        h.assertValueEqual(TransformHelper.getId(p), "minecraft:pig", "選單變身");
+        h.assertFalse(ruby.bamboo.network.WishChoicePacket.accept(p, "transform/cow"), "一次機會許了兩次");
+        TransformHelper.clearTransform(p);
+
+        // 測試世界沒有蘑菇地：選單與打字都要退還機會，且不算成功次數、不移動玩家
+        Vec3 before = p.position();
+        WishEventHandler.triggerForWand(p);
+        h.assertTrue(ruby.bamboo.network.WishChoicePacket.accept(p, "travel/mushroom_fields"), "選單旅行沒有執行");
+        h.assertTrue(WishEventHandler.validateAndConsumePending(p), "找不到地點時沒有退還機會");
+        h.assertTrue(WishEventHandler.pollWand(p.getUUID()), "退還後忘了是許願杖觸發的");
+        wish(p, "蘑菇島");
+        h.assertTrue(WishEventHandler.validateAndConsumePending(p), "打字許願沒有退還機會");
+        h.assertFalse(WishEventHandler.pollWand(p.getUUID()), "砍竹觸發的被當成許願杖");
+        h.assertValueEqual(WishHelper.getCount(p), 0, "找不到地點卻算成功");
+        h.assertTrue(p.position().equals(before), "找不到地點卻被移動");
+        h.succeed();
+    }
+
+    private static void checkText(Set<String> bad, String owner, net.minecraft.network.chat.Component text) {
+        String key = ((net.minecraft.network.chat.contents.TranslatableContents) text.getContents()).getKey();
+        if (!Language.getInstance().has(key)) {
+            bad.add(owner + " 缺少語言鍵 " + key);
+        }
+    }
+
+    /** 繁中與簡中的說法都要對到預期的願望，而且不能同時落到別的願望。 */
+    private static void wishChinese(GameTestHelper h) {
+        String[][] cases = {
+                {"變成殭屍", "wish/zh_transform_zombie"}, {"变成僵尸", "wish/zh_cn_transform_zombie"},
+                {"变成僵尸猪灵", "wish/zh_cn_transform_zombified_piglin"}, {"变回人类", "wish/zh_cn_untransform"},
+                {"鑽石", "wish/zh_diamond"}, {"钻石", "wish/zh_cn_diamond"},
+                {"鑽石鋤", "wish/diamond_hoe"}, {"钻石锄", "wish/diamond_hoe"},
+                {"駱馬", "wish/zh_llama"}, {"骆马", "wish/zh_cn_llama"},
+                {"夜視", "wish/potion_night"}, {"夜视", "wish/potion_night"}, {"抗火", "wish/potion_fireproof"},
+                {"跳躍", "wish/potion_jump"}, {"力量", "wish/potion_strength"}, {"加速", "wish/potion_speed"},
+                {"好運", "wish/potion_luck"}, {"抗性", "wish/potion_tough"}, {"水下呼吸", "wish/potion_breath"},
+                {"我想飛", "wish/fly"}, {"我想飞", "wish/fly"}, {"鞘翅", "wish/elytra"}, {"技能", "wish/skill"},
+                {"生怪磚", "wish/spawner"}, {"刷怪笼", "wish/spawner"}, {"生怪蛋", "wish/monster_egg"},
+                {"豬", "wish/mob_pig"}, {"猪", "wish/mob_pig"}, {"豬肉", "wish/pork"}, {"雞", "wish/mob_chicken"},
+                {"貓", "wish/friend_cat"}, {"熊貓", "wish/friend_panda"}, {"熊猫", "wish/friend_panda"},
+                {"殭屍", "wish/mob_zombie"}, {"村民", "wish/mob_villager"}, {"殭屍村民", null}, {"凋零骷髏", null},
+                {"櫻花", "wish/zh_sakura"}, {"櫻花樹林", null}, {"海洋", null}, {"防具", null}, {"绿宝石", null},
+        };
+        Set<String> bad = new TreeSet<>();
+        for (String[] c : cases) {
+            String text = ruby.bamboo.util.WishNormalizer.normalize(c[0]);
+            var hits = WishManager.getEntries().stream().filter(e -> e.matches(text)).toList();
+            if (hits.stream().anyMatch(e -> e.priority)) {
+                hits = hits.stream().filter(e -> e.priority).toList();
+            }
+            var ids = hits.stream().map(e -> e.id).toList();
+            if (!ids.equals(c[1] == null ? java.util.List.of() : java.util.List.of(c[1]))) {
+                bad.add(c[0] + " → " + ids);
+            }
+        }
+        for (String[] c : new String[][] {{"我要去沙漠", "desert"}, {"丛林", "jungle"}, {"櫻花樹林", "cherry_grove"},
+                {"黑森林", "dark_forest"}, {"寒冷深海", "deep_cold_ocean"}, {"末地", "the_end"}, {"下界", "nether_wastes"}}) {
+            Identifier found = ruby.bamboo.util.WishBiomeSearch.findBest(c[0], h.getLevel());
+            if (found == null || !found.getPath().equals(c[1])) {
+                bad.add(c[0] + " → " + found);
+            }
+        }
+        h.assertTrue(bad.isEmpty(), "對應錯誤：" + bad);
+
+        ServerPlayer p = player(h);
+        // 測試環境的物品名稱是英文，這裡只確認前綴有作用
+        wish(p, "物品 " + new ItemStack(Items.IRON_SWORD).getHoverName().getString());
+        h.assertFalse(fallen(h, s -> s.is(Items.IRON_SWORD)).isEmpty(), "「物品」前綴沒有作用");
+        wish(p, "弩");
+        h.assertFalse(fallen(h, s -> s.is(Items.CROSSBOW)).isEmpty(), "「弩」沒有得到弩");
+        h.succeed();
+    }
+
+    /** 對不到任何願望的短字不能被當成「最接近」的願望，尤其不能致死。 */
+    private static void wishShortInput(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        for (int i = 0; i < 100; i++) {
+            p.setHealth(p.getMaxHealth());
+            wish(p, "鴨");
+            wish(p, "蚊蠅");
+            h.assertTrue(p.isAlive(), "第 " + i + " 次許願致死");
+        }
+        h.assertValueEqual(WishHelper.getCount(p), 0, "無關的字被當成願望");
+        wish(p, "死");
+        h.assertFalse(p.isAlive(), "明確許願死亡仍應生效");
         h.succeed();
     }
 

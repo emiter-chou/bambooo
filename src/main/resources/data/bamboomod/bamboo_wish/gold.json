@@ -1,6 +1,6 @@
 {
   "id": "wish/gold",
-  "pattern": "お金|おかね|金塊|gold",
+  "pattern": "お金|おかね|金塊|gold|金子|錢|钱|發財|发财",
   "match": "regex",
   "priority": false,
   "weight": 1,

@@ -121,6 +121,7 @@ public class WishEventHandler {
         if (now - issued > timeout) {
             PENDING.remove(id);
             LOGGER.warn("Wish request timeout for {}", player.getName().getString());
+            player.sendSystemMessage(Component.translatable("bamboomod.wish.expired").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
             return false;
         }
         PENDING.remove(id);
@@ -140,6 +141,15 @@ public class WishEventHandler {
         WAND.add(sp.getUUID());
         LOGGER.info("Wish wand triggered for player {}", sp.getName().getString());
         BambooNetwork.send(sp, new WishOpenPacket());
+    }
+
+    /** 旅行地點找不到時退還這次機會（重新計時），並重新打開選單。 */
+    public static void refund(ServerPlayer sp, boolean fromWand) {
+        PENDING.put(sp.getUUID(), sp.level().getGameTime());
+        if (fromWand) {
+            WAND.add(sp.getUUID());
+        }
+        BambooNetwork.send(sp, new WishOpenPacket(true));
     }
 
     /** 杖由来の発動なら true を返し、フラグを消費する。 */

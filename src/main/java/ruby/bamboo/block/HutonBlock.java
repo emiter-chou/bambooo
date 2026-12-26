@@ -3,6 +3,7 @@ package ruby.bamboo.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.attribute.BedRule;
@@ -121,10 +122,14 @@ public class HutonBlock extends AbstractBedBlock {
         }
         if (chair.getFirstPassenger() instanceof Player player) {
             long clock = (time + 6000L) % 24000L;
-            String text = String.format("%d:%02d", clock / 1000L, clock % 1000L * 60L / 1000L)
-                    + (weather.isRaining() ? " RainTime at " + weather.getRainTime() : "")
-                    + (weather.isThundering() ? " ThunderTime at " + weather.getThunderTime() : "");
-            player.sendOverlayMessage(Component.literal(text));
+            MutableComponent text = Component.literal(String.format("%d:%02d", clock / 1000L, clock % 1000L * 60L / 1000L));
+            if (weather.isRaining()) {
+                text.append(" ").append(Component.translatable("message.bamboomod.huton.rain", weather.getRainTime()));
+            }
+            if (weather.isThundering()) {
+                text.append(" ").append(Component.translatable("message.bamboomod.huton.thunder", weather.getThunderTime()));
+            }
+            player.sendOverlayMessage(text);
         }
     }
 }

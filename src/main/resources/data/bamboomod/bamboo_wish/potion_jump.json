@@ -1,1 +1,1 @@
-{"id": "wish/potion_jump",   "pattern": "高く跳びたい|jump",   "match": "regex",   "priority": false,   "weight": 1,   "message": "bamboomod.wish.result.generic",   "effect": {"type": "effect_potion", "effect": "minecraft:jump_boost", "duration": 72000, "amplifier": 3} }
+{"id": "wish/potion_jump",   "pattern": "高く跳びたい|jump|跳躍|跳跃|跳得高|跳高",   "match": "regex",   "priority": false,   "weight": 1,   "message": "bamboomod.wish.result.generic",   "effect": {"type": "effect_potion", "effect": "minecraft:jump_boost", "duration": 72000, "amplifier": 3} }

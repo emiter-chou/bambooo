@@ -65,7 +65,9 @@ import ruby.bamboo.core.config.WishConfig;
 import ruby.bamboo.core.init.BambooItems;
 import ruby.bamboo.entity.companion.DolphinCompanionEntity;
 import ruby.bamboo.entity.companion.LlamaCompanionEntity;
+import ruby.bamboo.handler.WishEventHandler;
 import ruby.bamboo.transform.WishTransformHandler;
+import ruby.bamboo.util.BiomeLanding;
 import ruby.bamboo.util.WishBiomeSearch;
 import ruby.bamboo.util.WishEntitySearch;
 import ruby.bamboo.util.WishItemSearch;
@@ -83,7 +85,7 @@ public final class WishManager {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static List<WishEntry> ENTRIES = new ArrayList<>();
-    private static List<String> PREFIXES = new ArrayList<>(List.of("アイテム", "あいてむ", "item"));
+    private static List<String> PREFIXES = new ArrayList<>(List.of("アイテム", "あいてむ", "item", "物品"));
 
     private WishManager() {
     }
@@ -117,13 +119,7 @@ public final class WishManager {
         String shoutRaw = rawInput == null ? "" : rawInput.trim().replaceAll("\\p{Cntrl}", "");
         if (shoutRaw.length() > 30) shoutRaw = shoutRaw.substring(0, 30);
         if (!shoutRaw.isEmpty()) {
-            Component shout = Component.translatable("bamboomod.wish.shout", player.getName().getString(), shoutRaw)
-                    .withStyle(ChatFormatting.YELLOW);
-            if (player.level().getServer() != null) {
-                player.level().getServer().getPlayerList().broadcastSystemMessage(shout, false);
-            } else {
-                player.sendSystemMessage(shout);
-            }
+            shout(player, Component.literal(shoutRaw));
         }
         String normalized = WishNormalizer.normalize(rawInput);
         normalized = normalized.replaceAll("\\p{Cntrl}", "");
@@ -136,6 +132,13 @@ public final class WishManager {
 
         ServerLevel level = player.level();
         RandomSource random = player.getRandom();
+
+        // 0. 「物品 鑽石劍」のような明示的なアイテム指定は、「鑽石」等の部分一致より優先（懲罰は除く）
+        String explicitItem = extractItemSearchTerm(normalized);
+        if (explicitItem != null && !explicitItem.isEmpty() && !hitsPunishment(normalized)
+                && giveSearchedItem(player, explicitItem, random, fromWand)) {
+            return;
+        }
 
         // 1. priority entries first
         List<WishEntry> priorityHits = new ArrayList<>();
@@ -192,17 +195,7 @@ public final class WishManager {
                 fallback(player);
                 return;
             }
-            Item item = WishItemSearch.findItem(WishNormalizer.normalize(searchTerm));
-            if (item != null) {
-                boolean over = giveItemInternal(player, item, 1, null, random);
-                if (over) {
-                    player.sendSystemMessage(Component.translatable("bamboomod.wish.result.overenchant").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
-                } else {
-                    ItemStack tmp = new ItemStack(item);
-                    Component name = tmp.getHoverName();
-                    player.sendSystemMessage(Component.translatable("bamboomod.wish.result.item", name).withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
-                }
-                markSucceeded(player, fromWand);
+            if (giveSearchedItem(player, searchTerm, random, fromWand)) {
                 return;
             }
             // 近似も含めてアイテムが見つからなかった場合はエントリの近似再検索を試みず即フォールバック（アイテム語が完全に外れている）
@@ -213,13 +206,7 @@ public final class WishManager {
         // 4.5 biome dynamic search (バイオーム名を含む願いはバイオーム探索→テレポート) - アイテム前置詞でない場合のみ
         Identifier biomeMatch = WishBiomeSearch.findBest(normalized, level);
         if (biomeMatch != null) {
-            boolean ok = teleportToBiome(player, biomeMatch.toString(), random);
-            if (ok) {
-                player.sendSystemMessage(Component.translatable("bamboomod.wish.result.biome").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
-                markSucceeded(player, fromWand);
-            } else {
-                player.sendSystemMessage(Component.translatable("bamboomod.wish.result.biome_notfound").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
-            }
+            grantBiome(player, biomeMatch.toString(), random, fromWand);
             return;
         }
 
@@ -235,6 +222,76 @@ public final class WishManager {
 
         // 5. fallback
         fallback(player);
+    }
+
+    /** 選單選好的願望：直接執行對應條目，不經過關鍵字比對。 */
+    public static void executeChoice(ServerPlayer player, WishMenu.Choice choice, boolean fromWand) {
+        shout(player, choice.sentence());
+        RandomSource random = player.getRandom();
+        if (choice.biome() != null) {
+            grantBiome(player, choice.biome(), random, fromWand);
+            return;
+        }
+        WishEntry entry = getEntries().stream().filter(e -> e.id.equals(choice.entryId())).findFirst().orElse(null);
+        if (entry == null) {
+            LOGGER.warn("Wish menu choice {} has no entry {} (removed by datapack?)", choice.key(), choice.entryId());
+            fallback(player);
+            return;
+        }
+        executeEntry(player, entry, random, fromWand);
+    }
+
+    private static void shout(ServerPlayer player, Component wish) {
+        Component shout = Component.translatable("bamboomod.wish.shout", player.getName().getString(), wish)
+                .withStyle(ChatFormatting.YELLOW);
+        if (player.level().getServer() != null) {
+            player.level().getServer().getPlayerList().broadcastSystemMessage(shout, false);
+        } else {
+            player.sendSystemMessage(shout);
+        }
+    }
+
+    private static void grantBiome(ServerPlayer player, String biome, RandomSource random, boolean fromWand) {
+        boolean ok = teleportToBiome(player, biome, random);
+        player.sendSystemMessage(Component.translatable(ok ? "bamboomod.wish.result.biome" : "bamboomod.wish.result.biome_notfound")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
+        if (ok) {
+            markSucceeded(player, fromWand);
+        } else {
+            WishEventHandler.refund(player, fromWand);
+        }
+    }
+
+    /** 名前でアイテムを探して与える。見つからなければ何もせず false。 */
+    private static boolean giveSearchedItem(ServerPlayer player, String searchTerm, RandomSource random, boolean fromWand) {
+        Item item = WishItemSearch.findItem(WishNormalizer.normalize(searchTerm));
+        if (item == null) {
+            return false;
+        }
+        if (giveItemInternal(player, item, 1, null, random)) {
+            player.sendSystemMessage(Component.translatable("bamboomod.wish.result.overenchant").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
+        } else {
+            Component name = new ItemStack(item).getHoverName();
+            player.sendSystemMessage(Component.translatable("bamboomod.wish.result.item", name).withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
+        }
+        markSucceeded(player, fromWand);
+        return true;
+    }
+
+    private static synchronized boolean hitsPunishment(String normalized) {
+        if (!WishConfig.COMMON.punishGreed.get()) return false;
+        for (WishEntry e : ENTRIES) {
+            if (isPunishment(e) && e.matches(normalized)) return true;
+        }
+        return false;
+    }
+
+    /** 曖昧な一致（近似・1文字一致）で叶えてはいけない願い。懲罰と即死は明示的に願ったときだけ。 */
+    private static boolean isHarmful(WishEntry e) {
+        for (WishEffect eff : e.effects) {
+            if ("kill".equalsIgnoreCase(eff.type)) return true;
+        }
+        return isPunishment(e);
     }
 
     private static boolean isPunishment(WishEntry e) {
@@ -288,7 +345,7 @@ public final class WishManager {
      * 最も近似値の願いを1回再検索する。特定条件に一切マッチしなかった場合のフォールバック前に呼び出される。
      * 各エントリの pattern を '|' で分割し、正規化後の各トークンと入力のレーベンシュタイン距離を計算。
      * 最小距離が閾値以下のエントリのうち最小距離のものを、重み付きランダムで1件返す。
-     * punishment エントリは近似対象から除外する。
+     * punishment と即死のエントリは近似対象から除外する。
      */
     private static WishEntry findClosestApproximate(String normalizedInput, RandomSource random) {
         if (normalizedInput == null || normalizedInput.isEmpty()) return null;
@@ -297,6 +354,8 @@ public final class WishManager {
             candidates = new ArrayList<>(ENTRIES);
         }
         int len = normalizedInput.length();
+        // 1〜2文字では「1文字違い」が別の言葉になる（豬→死、防具→防火）ので近似しない
+        if (len <= 2) return null;
         int threshold;
         if (len <= 3) threshold = 1;
         else if (len <= 6) threshold = 2;
@@ -305,7 +364,7 @@ public final class WishManager {
         int bestDist = Integer.MAX_VALUE;
         List<WishEntry> bestEntries = new ArrayList<>();
         for (WishEntry e : candidates) {
-            if (isPunishment(e)) continue;
+            if (isHarmful(e)) continue;
             String pattern = e.pattern;
             if (pattern == null || pattern.isEmpty()) continue;
             String cleaned = pattern.replaceAll("[\\^\\$\\(\\)\\[\\]]", "");
@@ -374,58 +433,58 @@ public final class WishManager {
 
         // サブカテゴリを優先（「剣」「斧」等が含まれていればトップカテゴリより細分化）
         // 剣: けん/剣/そーど/sword
-        if (containsAny(normalized, "けん", "剣", "そーど", "sword")) {
+        if (containsAny(normalized, "けん", "剣", "劍", "剑", "そーど", "sword")) {
             // 武器 剣 のようにトップカテゴリと併記でもここで拾われる
             return () -> giveRandomSword(player, random);
         }
         if (containsAny(normalized, "おの", "斧", "あっくす", "axe")) {
             return () -> giveRandomAxe(player, random);
         }
-        if (containsAny(normalized, "つるはし", "ぴっける", "pickaxe", "pick")) {
+        if (containsAny(normalized, "つるはし", "ぴっける", "鎬", "镐", "pickaxe", "pick")) {
             return () -> giveRandomPickaxe(player, random);
         }
-        if (containsAny(normalized, "しゃべる", "シャベル", "shovel")) {
+        if (containsAny(normalized, "しゃべる", "シャベル", "鏟", "铲", "锹", "shovel")) {
             // WishNormalizerで シャベル→しゃべる に変換されるため両方カバー
             return () -> giveRandomShovel(player, random);
         }
-        if (containsAny(normalized, "くわ", "鍬", "hoe")) {
+        if (containsAny(normalized, "くわ", "鍬", "鋤", "锄", "hoe")) {
             return () -> giveRandomHoe(player, random);
         }
         if (containsAny(normalized, "ゆみ", "弓", "bow") && !containsAny(normalized, "くろすぼう", "crossbow")) {
             // 弓はクロスボウと区別
             return () -> giveRandomBow(player, random);
         }
-        if (containsAny(normalized, "くろすぼう", "crossbow")) {
+        if (containsAny(normalized, "くろすぼう", "弩", "crossbow")) {
             return () -> giveRandomCrossbow(player, random);
         }
-        if (containsAny(normalized, "とらいでんと", "trident")) {
+        if (containsAny(normalized, "とらいでんと", "三叉戟", "trident")) {
             return () -> giveRandomTrident(player, random);
         }
-        if (containsAny(normalized, "つりざお", "釣り竿", "つり", "fishing", "rod")) {
+        if (containsAny(normalized, "つりざお", "釣り竿", "つり", "釣竿", "釣魚竿", "钓竿", "钓鱼竿", "fishing", "rod")) {
             return () -> giveRandomFishingRod(player, random);
         }
         // 防具部位: 防具 頭 のようにトップ + 部位で指定、部位単体でも可
-        if (containsAny(normalized, "へるめっと", "ヘルメット", "かぶと", "兜", "あたま", "頭", "helmet", "helm")) {
+        if (containsAny(normalized, "へるめっと", "ヘルメット", "かぶと", "兜", "あたま", "頭", "头盔", "helmet", "helm")) {
             // 「防具 頭」でも「頭」単体でもヘルメット
             return () -> giveRandomHelmet(player, random);
         }
         if (containsAny(normalized, "ちぇすとぷれーと", "チェストプレート", "むね", "胸", "chestplate", "chest")) {
             return () -> giveRandomChestplate(player, random);
         }
-        if (containsAny(normalized, "れぎんす", "レギンス", "leggings", "れっぎんす")) {
+        if (containsAny(normalized, "れぎんす", "レギンス", "leggings", "れっぎんす", "護腿", "护腿")) {
             return () -> giveRandomLeggings(player, random);
         }
-        if (containsAny(normalized, "ぶーつ", "ブーツ", "boots", "くつ", "靴")) {
+        if (containsAny(normalized, "ぶーつ", "ブーツ", "boots", "くつ", "靴", "鞋")) {
             return () -> giveRandomBoots(player, random);
         }
         if (containsAny(normalized, "たて", "盾", "shield")) {
             return () -> giveRandomShield(player, random);
         }
-        if (containsAny(normalized, "しょもつ", "書物", "えんちゃんと", "エンチャント", "ほん", "本", "ぶっく", "book")) {
+        if (containsAny(normalized, "しょもつ", "書物", "えんちゃんと", "エンチャント", "ほん", "本", "ぶっく", "附魔", "書", "书", "book")) {
             // 「道具 書物」や「本」単体はエンチャント本、ただし「本」が単独のときのみ厳密に（1文字のため誤爆防止で長さチェック）
             String tmpStripped = stripped;
-            boolean isBookAlone = tmpStripped.equals("ほん") || tmpStripped.equals("本") || tmpStripped.equals("ぶっく") || tmpStripped.equals("book");
-            boolean isBookCompound = containsAny(normalized, "しょもつ", "書物", "えんちゃんと");
+            boolean isBookAlone = tmpStripped.equals("ほん") || tmpStripped.equals("本") || tmpStripped.equals("書") || tmpStripped.equals("书") || tmpStripped.equals("ぶっく") || tmpStripped.equals("book");
+            boolean isBookCompound = containsAny(normalized, "しょもつ", "書物", "えんちゃんと", "附魔");
             if (isBookAlone || isBookCompound || (containsAny(normalized, "ほん", "本") && stripped.length() <= 3)) {
                 return () -> giveRandomEnchantedBook(player, random);
             }
@@ -434,19 +493,19 @@ public final class WishManager {
         if (stripped.equals("ぶき") || stripped.equals("武器") || stripped.equals("weapon")) {
             return () -> giveRandomWeapon(player, random);
         }
-        if (stripped.equals("あいてむ") || stripped.equals("item")) {
+        if (stripped.equals("あいてむ") || stripped.equals("物品") || stripped.equals("item")) {
             return () -> giveRandomItem(player, random);
         }
-        if (containsAny(stripped, "ぼうぐ", "防具", "armor", "armour")) {
+        if (containsAny(stripped, "ぼうぐ", "防具", "盔甲", "護甲", "护甲", "armor", "armour")) {
             // 部位なしの「防具！」は全防具からランダム、部位ありは上で既に処理済み
             if (!containsAny(normalized, "あたま", "頭", "へるめっと", "helmet", "むね", "胸", "ちぇすと", "れぎんす", "ぶーつ", "たて", "盾")) {
                 return () -> giveRandomArmor(player, random);
             }
         }
-        if (stripped.equals("どうぐ") || stripped.equals("道具") || stripped.equals("tool")) {
+        if (stripped.equals("どうぐ") || stripped.equals("道具") || stripped.equals("工具") || stripped.equals("tool")) {
             return () -> giveRandomTool(player, random);
         }
-        if (containsAny(stripped, "たべもの", "食べ物", "food", "しょくひん", "食品")) {
+        if (containsAny(stripped, "たべもの", "食べ物", "食物", "吃的", "food", "しょくひん", "食品")) {
             return () -> giveRandomFood(player, random);
         }
         return null;
@@ -479,7 +538,7 @@ public final class WishManager {
         List<WishEntry> candidates = new ArrayList<>();
         synchronized (WishManager.class) {
             for (WishEntry e : ENTRIES) {
-                if (isPunishment(e)) continue;
+                if (isHarmful(e)) continue;
                 String pattern = e.pattern;
                 if (pattern == null || pattern.isEmpty()) continue;
                 String cleaned = pattern.replaceAll("[\\^\\$\\(\\)\\[\\]]", "");
@@ -1456,20 +1515,10 @@ public final class WishManager {
                 return false;
             }
             BlockPos found = pair.getFirst();
-            // 必ず地上に出す: heightmap で地表を取得し、周辺で安全な陸地を探す
-            BlockPos dest = findSafeGround(level, found);
+            BlockPos dest = BiomeLanding.find(level, found, key);
             if (dest == null) {
-                // fallback: 元の found 付近の地表をそのまま使用
-                BlockPos surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, found);
-                double y = surface.getY() + 1;
-                if (y < level.getMinY() + 1) y = found.getY() + 1;
-                if (y > (level.getMaxY() + 1) - 2) y = (level.getMaxY() + 1) - 2;
-                dest = new BlockPos(surface.getX(), (int) y, surface.getZ());
-                int tries = 0;
-                while (tries < 5 && !level.getBlockState(dest).canBeReplaced() && !level.getBlockState(dest).isAir()) {
-                    dest = dest.above();
-                    tries++;
-                }
+                LOGGER.info("No safe landing for biome {} near {}", rl, found);
+                return false;
             }
             Vec3 vec = new Vec3(dest.getX() + 0.5, dest.getY(), dest.getZ() + 0.5);
             player.stopRiding();
@@ -1480,41 +1529,6 @@ public final class WishManager {
             LOGGER.error("Failed biome teleport for {}", rl, ex);
             return false;
         }
-    }
-
-    /**
-     * 指定座標周辺で必ず地上（固体ブロック上に空気2マス）の安全位置を探す。
-     * heightmap MOTION_BLOCKING_NO_LEAVES で地表を取得し、5x5 螺旋で探索。
-     * 水上バイオームでも陸地が見つからなければ水面直上を返す。
-     */
-    @Nullable
-    private static BlockPos findSafeGround(ServerLevel level, BlockPos center) {
-        // 陸地優先で探索
-        for (BlockPos pos : BlockPos.spiralAround(center, 2, Direction.EAST, Direction.SOUTH)) {
-            BlockPos groundTop = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos);
-            if (groundTop.getY() <= level.getMinY()) continue;
-            BlockPos feet = groundTop.above();
-            var below = level.getBlockState(groundTop);
-            var feetState = level.getBlockState(feet);
-            var headState = level.getBlockState(feet.above());
-            boolean belowSolid = below.isSolid() && below.getFluidState().isEmpty();
-            if (!belowSolid) continue;
-            boolean feetAir = feetState.isAir() || feetState.canBeReplaced();
-            boolean headAir = headState.isAir() || headState.canBeReplaced();
-            if (feetAir && headAir) return feet;
-        }
-        // 陸地が見つからなければ水上も許容して再探索
-        for (BlockPos pos : BlockPos.spiralAround(center, 2, Direction.EAST, Direction.SOUTH)) {
-            BlockPos groundTop = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos);
-            if (groundTop.getY() <= level.getMinY()) continue;
-            BlockPos feet = groundTop.above();
-            var feetState = level.getBlockState(feet);
-            var headState = level.getBlockState(feet.above());
-            if ((feetState.isAir() || feetState.canBeReplaced()) && (headState.isAir() || headState.canBeReplaced())) {
-                return feet;
-            }
-        }
-        return null;
     }
 
     // Overload for dynamic biome search via normalized query

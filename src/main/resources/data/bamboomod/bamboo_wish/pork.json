@@ -1,6 +1,6 @@
 {
   "id": "wish/pork",
-  "pattern": "豚肉|ぶたにく|pork",
+  "pattern": "豚肉|ぶたにく|pork|豬肉|猪肉|豬排|猪排",
   "match": "regex",
   "priority": false,
   "weight": 1,

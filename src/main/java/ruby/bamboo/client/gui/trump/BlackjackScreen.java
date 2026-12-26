@@ -758,7 +758,7 @@ public class BlackjackScreen extends Screen {
         gfx.centeredText(this.font,
                 Component.translatable("screen.bamboomod.blackjack_stake_title").getString(),
                 cx, midY - 40, TEXT_MAIN);
-        String stakeText = stake + "点";
+        String stakeText = Component.translatable("screen.bamboomod.blackjack_points", stake).getString();
         gfx.centeredText(this.font, stakeText, cx, midY + 6, TEXT_MAIN);
         gfx.centeredText(this.font,
                 Component.translatable("screen.bamboomod.blackjack_warn").getString(),

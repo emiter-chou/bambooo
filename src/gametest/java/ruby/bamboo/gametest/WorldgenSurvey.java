@@ -24,6 +24,38 @@ final class WorldgenSurvey {
     private WorldgenSurvey() {
     }
 
+    /** 記錄生態域搜尋點與修正後落點的狀況。 */
+    static void landing(ServerPlayer player, String biomeName, BlockPos from) {
+        ServerLevel level = null;
+        for (ServerLevel l : player.level().getServer().getAllLevels()) {
+            if (level == null && l.getChunkSource().getGenerator().getBiomeSource().possibleBiomes().stream()
+                    .anyMatch(b -> b.is(Identifier.parse(biomeName)))) {
+                level = l;
+            }
+        }
+        if (level == null) {
+            BambooMod.LOGGER.info("[landing] NODIM {}（現有維度 {}）", biomeName, player.level().getServer().levelKeys());
+            return;
+        }
+        var key = ResourceKey.create(Registries.BIOME, Identifier.parse(biomeName));
+        var hit = level.findClosestBiome3d(b -> b.is(key), from, 6400, 32, 64);
+        if (hit == null) {
+            BambooMod.LOGGER.info("[landing] NOTFOUND {}", biomeName);
+            return;
+        }
+        BlockPos found = hit.getFirst();
+        int floor = level.getChunkSource().getGenerator().getFirstFreeHeight(found.getX(), found.getZ(),
+                net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState());
+        long start = System.nanoTime();
+        BlockPos feet = ruby.bamboo.util.BiomeLanding.find(level, found, key);
+        long ms = (System.nanoTime() - start) / 1000000;
+        String result = feet == null ? "NONE" : ruby.bamboo.util.BiomeLanding.isSafe(level, feet) ? "LAND"
+                : ruby.bamboo.util.BiomeLanding.isWaterSurface(level, feet) ? "WATER" : "DANGER";
+        BambooMod.LOGGER.info("[landing] {} {} biome={} 搜尋點={}（{}） 落點={} {}ms", result, biomeName,
+                feet != null && level.getBiome(feet).is(key), found.toShortString(), floor <= level.getSeaLevel() ? "水下" : "陸地",
+                feet == null ? "-" : feet.toShortString(), ms);
+    }
+
     static void run(ServerPlayer player, String biomeName) {
         ServerLevel level = (ServerLevel) player.level();
         var key = ResourceKey.create(Registries.BIOME, Identifier.parse(biomeName));

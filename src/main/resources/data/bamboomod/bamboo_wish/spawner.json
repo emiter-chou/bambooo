@@ -1,6 +1,6 @@
 {
   "id": "wish/spawner",
-  "pattern": "スポナー|すぽなー|スポーナー|spawner",
+  "pattern": "スポナー|すぽなー|スポーナー|spawner|生怪磚|生怪籠|刷怪籠|刷怪笼",
   "match": "regex",
   "priority": false,
   "weight": 1,
